@@ -1,6 +1,9 @@
+# The app is a static export (next.config.ts: output "export"), so Netlify
+# serves the out folder directly and the Next.js server plugin is not needed.
 [build]
   command = "npm run build"
-  publish = ".next"
+  publish = "out"
 
 [build.environment]
   NODE_VERSION = "22"
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
