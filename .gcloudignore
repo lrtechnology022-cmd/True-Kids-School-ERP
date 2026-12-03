@@ -1,0 +1,10 @@
+.git
+.github
+.netlify
+.next
+.data
+node_modules
+out
+*.tsbuildinfo
+.env*
+!.env.example
