@@ -5,6 +5,7 @@
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import qrcode from 'qrcode-generator';
+import ApexCharts from 'apexcharts';
 
 let started = false;
 export function startERP() {
@@ -820,6 +821,84 @@ const hideOut=()=>{if(!$('#modal #f_pyrec'))return;const o=$('#modal #f_out');if
 X.add=(a=>d=>{a(d);if(d.c==='fr'){hideOut();frSum()}if(d.c==='pay')paySum()})(X.add);
 X.frpay=(a=>d=>{a(d);paySum()})(X.frpay);
 const fv2=CR.fr.val;CR.fr.val=(o,id)=>{const e=fv2&&fv2(o,id);if(e)return e;if(!id&&o.pyrec==='Yes'&&+o.pyamt>(+o.fee||0)+(+o.deposit||0))return 'Received amount is more than the total franchise cost';return ''};
+}
+/* Professional UI: SVG menu icons, ApexCharts dashboards */
+{const SV={
+ dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+ fr:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+ sch:'<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2M18 5v17M4 6l8-4 8 4M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+ stu:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+ stf:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+ att:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+ fee:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+ store:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+ acad:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+ exam:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+ db:'<path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/>',
+ acc:'<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.67 0 6.67-10 0-10"/>',
+ nt:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ rep:'<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+ set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ enq:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+ money:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ alert:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'};
+const ico=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(SV[k]||'<circle cx="12" cy="12" r="4"/>')+'</svg>';
+Object.keys(LB).forEach(k=>{if(SV[k])IC[k]=ico(k)});['store','enq'].forEach(k=>{IC[k]=ico(k)});
+/* charts */
+let CHQ=[],CHL=[],CHN=0;
+const BRAND=['#08633D','#F8B900','#F47B13','#E82D71','#2a9d6a','#3b82f6','#8b5cf6'];
+const kF=n=>{n=+n||0;const a=Math.abs(n);return a>=1e7?(n/1e7).toFixed(1)+' Cr':a>=1e5?(n/1e5).toFixed(1)+' L':a>=1e3?Math.round(n/1e3)+'k':String(Math.round(n))};
+const chart=(o,h)=>{const id='apx'+(++CHN);CHQ.push({id,o,h:h||280});return '<div class="chbox" id="'+id+'" style="min-height:'+(h||280)+'px"></div>'};
+const dark=()=>window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+const base=(o,h)=>{const ff=getComputedStyle(document.body).fontFamily;return Object.assign({},o,{chart:Object.assign({height:h,fontFamily:ff,toolbar:{show:false},zoom:{enabled:false},animations:{speed:450},foreColor:dark()?'#a9bdb2':'#5b6b63',background:'transparent'},o.chart||{}),colors:o.colors||BRAND,dataLabels:Object.assign({enabled:false},o.dataLabels||{}),grid:Object.assign({borderColor:dark()?'#2c4a3b':'#edf1ee',strokeDashArray:4},o.grid||{}),legend:Object.assign({position:'top',horizontalAlign:'right',fontWeight:600},o.legend||{}),theme:{mode:dark()?'dark':'light'},tooltip:Object.assign({theme:dark()?'dark':'light'},o.tooltip||{})})};
+const mountCharts=()=>{CHL.forEach(c=>{try{c.destroy()}catch(e){}});CHL=[];const Q=CHQ;CHQ=[];Q.forEach(q=>{const el=document.getElementById(q.id);if(!el)return;try{const c=new ApexCharts(el,base(q.o,q.h));c.render();CHL.push(c)}catch(e){el.innerHTML='<p class="empty">Chart could not load.</p>'}})};
+const rr=render;render=function(){CHQ=[];rr.apply(this,arguments);mountCharts()};
+const money={y:{formatter:v=>rs(v)}},moneyAx={labels:{formatter:v=>'₹'+kF(v)}};
+/* dashboard pieces */
+const kpi=(icon,col,label,val,sub)=>'<div class="kpi"><span class="ki" style="--c:'+col+'">'+ico(icon)+'</span><div><span class="kl">'+label+'</span><b class="kv">'+val+'</b>'+(sub?'<span class="ks">'+sub+'</span>':'')+'</div></div>';
+const panel=(t,sub,body,cls,extra)=>'<section class="card pnl '+(cls||'')+'"><div class="ph"><div><h3>'+t+'</h3>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+(extra||'')+'</div>'+body+'</section>';
+const qb=(icon,l,x,k,c)=>'<button class="qbtn" data-x="'+x+'" data-k="'+(k||'')+'" data-c="'+(c||'')+'">'+ico(icon)+'<span>'+l+'</span></button>';
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
+const today=()=>new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const head=(sub,acts)=>'<div class="dhead"><div><h1>'+greet()+', '+es(U.role==='super'?'Head Office':U.name.split(' ')[0])+'</h1><p>'+today()+' · '+sub+'</p></div><div class="qrow noprint">'+acts+'</div></div>';
+const billed=(L,m)=>sum(L.filter(i=>i.month===mLbl(m)),i=>i.amt-i.disc+i.fine),coll=(R,m)=>sum(R.filter(r=>(r.date||'').slice(0,7)===m),'amt');
+const feeChart=(I,Rc)=>chart({chart:{type:'bar'},series:[{name:'Billed',data:L6().map(m=>billed(I,m))},{name:'Collected',data:L6().map(m=>coll(Rc,m))}],xaxis:{categories:L6().map(m=>mLbl(m).slice(0,3))},yaxis:moneyAx,plotOptions:{bar:{columnWidth:'46%',borderRadius:5}},colors:['#cfe3d8','#08633D'],tooltip:money},300);
+const donut=(labels,data,h,cols)=>data.some(Boolean)?chart({chart:{type:'donut'},series:data,labels,colors:cols,legend:{position:'bottom',horizontalAlign:'center'},plotOptions:{pie:{donut:{size:'68%',labels:{show:true,total:{show:true,label:'Total',fontWeight:700}}}}},stroke:{width:2}},h||300):'<p class="empty">No data yet.</p>';
+const prog=p=>'<div class="prg"><i style="width:'+Math.min(100,p)+'%;background:'+(p>=80?'#2a9d6a':p>=50?'#F8B900':'#E82D71')+'"></i></div><small>'+p+'%</small>';
+function dashHQ(){const A=DB.stu.filter(x=>x.status==='Active'),own=DB.fr.filter(isOwn),fr=FRS(),I=DB.inv,Rc=DB.rcp,mo=CMO,en=(DB.enq||[]).filter(e=>e.status==='New').length,ord=(DB.ord||[]).filter(o=>o.status==='Placed').length;
+ let h=head('Head Office overview',qb('plus','Add franchise','add','','fr')+qb('sch','Add own school','addown')+qb('send','Send notice','go','nt|0')+qb('rep','Reports','go','rep'));
+ h+='<div class="kpis">'+kpi('stu','#08633D','Active students',A.length.toLocaleString('en-IN'),'across '+DB.fr.length+' schools')+kpi('fr','#3b82f6','Schools',DB.fr.length,own.length+' own · '+fr.length+' franchise')+kpi('stf','#8b5cf6','Teachers & staff',DB.stf.length,DB.stf.filter(x=>x.role==='Teacher').length+' teachers')+kpi('money','#2a9d6a','Fees collected',rs(rev()),rs(coll(Rc,mo))+' this month')+
+  kpi('alert','#F47B13','Fees pending',rs(due(I)),I.filter(i=>bal(i)>0).length+' open invoices')+kpi('fee','#E82D71','Franchise dues',rs(sum(fr,'out')),fr.filter(f=>+f.out>0).length+' franchises owe')+kpi('enq','#F8B900','New enquiries',en,'from the website')+kpi('store','#0ea5a4','New store orders',ord,'waiting to confirm')+'</div>';
+ h+='<div class="dg">'+panel('Fee collection','Billed vs collected · last 6 months, all schools',feeChart(I,Rc),'c8')+panel('Students by school','Active students',donut(DB.fr.map(f=>f.code+' '+f.branch),DB.fr.map(f=>studs(f.code))),'c4')+
+  panel('Admissions','New students per month',chart({chart:{type:'area'},series:[{name:'Admissions',data:L6().map(m=>DB.stu.filter(x=>(x.adm||'').slice(0,7)===m).length)}],xaxis:{categories:L6().map(m=>mLbl(m).slice(0,3))},stroke:{curve:'smooth',width:3},fill:{type:'gradient',gradient:{opacityFrom:.45,opacityTo:.05}},colors:['#F47B13']},260),'c4')+
+  panel('Fee collection rate','Collected as % of billed, by school',chart({chart:{type:'bar'},series:[{name:'Collected',data:DB.fr.map(f=>collPct(f.code))}],xaxis:{categories:DB.fr.map(f=>f.code),max:100,labels:{formatter:v=>v+'%'}},plotOptions:{bar:{horizontal:true,borderRadius:4,barHeight:'55%',distributed:true}},legend:{show:false},tooltip:{y:{formatter:v=>v+'%'}}},260),'c4')+
+  panel('Website enquiries','By status',(ES=>donut(ES,ES.map(k=>(DB.enq||[]).filter(e=>(e.status||'New')===k).length),260))([...new Set((DB.enq||[]).map(e=>e.status||'New'))]),'c4')+'</div>';
+ const rec=[...DB.rcp.map(r=>({d:r.date,t:'Fee · '+r.school,s:(DB.stu.find(x=>x.id===r.student)||{}).name||'',a:r.amt})),...(DB.pay||[]).map(p=>({d:p.date,t:'Franchise · '+p.school,s:p.type,a:p.amount}))].sort((a,b)=>(b.d||'').localeCompare(a.d||'')).slice(0,7);
+ h+='<div class="dg">'+panel('School-wise performance','Students, collection and dues',tbl(['School','Type','Students','Collection','Revenue','Pending','Status'],DB.fr.map(f=>['<b>'+es(f.code)+'</b> '+es(f.branch),es(frT(f)),studs(f.code),prog(collPct(f.code)),rs(rev(f.code)),rs(due(DB.inv.filter(i=>i.school===f.code))),tg(f.status)])).replace('<table','<div class="tw"><table').replace('</table>','</table></div>'),'c8')+
+  panel('Recent payments','Latest receipts',rec.length?'<ul class="feed">'+rec.map(x=>'<li><span class="fd">'+ico('money')+'</span><div><b>'+es(x.s)+'</b><small>'+es(x.t)+' · '+fD(x.d)+'</small></div><b class="fa">'+rs(x.a)+'</b></li>').join('')+'</ul>':'<p class="empty">No payments yet.</p>','c4')+'</div>';
+ return h}
+function dashSchool(){const r=U.role,sc=DB.sch.find(x=>x.code===U.school)||{name:''},A=rowsOf('stu',x=>x.status==='Active'),I=rowsOf('inv'),Rc=rowsOf('rcp'),pr=A.filter(x=>'PT'.includes(gA(x.id,TD))).length,marked=A.filter(x=>gA(x.id,TD)!=='-').length,pc=A.length?Math.round(pr/A.length*100):0,mo=CMO;
+ const wait=(DB.onl||[]).filter(o=>o.school===U.school).length+rowsOf('lv',l=>l.status==='Pending').length,en=(DB.enq||[]).filter(e=>e.school===U.school&&e.status==='New').length;
+ let h=head(es(sc.name)+' · '+(r==='admin'?'School admin':'Principal'),qb('plus','Admit student','add','','stu')+qb('att','Attendance','go','att|0')+qb('fee','Collect fee','go','fee|1')+qb('send','Send notice','go','nt|0'));
+ const f=DB.fr.find(x=>x.code===U.school);if(r==='admin'&&f&&!isOwn(f))h+='<div class="note noprint">'+ico('check')+'<span>Your franchise certificate for <b>True Kids – '+es(f.branch||'')+'</b> is valid till <b>'+fD(f.expiry)+'</b>.</span>'+bt('fcview',f.id,'View certificate','y')+'</div>';
+ h+='<div class="kpis">'+kpi('stu','#08633D','Active students',A.length,CL.filter(c=>A.some(x=>x.cls===c)).length+' classes running')+kpi('att','#3b82f6','Present today',marked?pc+'%':'—',marked?pr+' of '+A.length+' students':'Attendance not marked yet')+kpi('money','#2a9d6a','Collected this month',rs(coll(Rc,mo)),rs(sum(Rc,'amt'))+' this year')+kpi('alert','#E82D71','Fees pending',rs(due(I)),new Set(I.filter(i=>bal(i)>0).map(i=>i.student)).size+' students with dues')+
+  kpi('stf','#8b5cf6','Teachers & staff',rowsOf('stf').length,rowsOf('stf',x=>x.role==='Teacher').length+' teachers')+kpi('cal','#F47B13','Waiting for you',wait,'admissions and leave requests')+kpi('enq','#F8B900','New enquiries',en,'assigned to your school')+kpi('store','#0ea5a4','Open store orders',(DB.ord||[]).filter(o=>o.school===U.school&&['Placed','Confirmed','Dispatched'].includes(o.status)).length,'from Head Office')+'</div>';
+ const days=[];for(let k=0;days.length<10&&k<30;k++){const d=addD(TD,-k);if(new Date(d).getDay()!==0)days.unshift(d)}
+ const attD=days.map(d=>{const m=A.filter(x=>gA(x.id,d)!=='-');return m.length?Math.round(m.filter(x=>'PT'.includes(gA(x.id,d))).length/m.length*100):null});
+ const st={Paid:0,Partial:0,Due:0,Overdue:0};I.forEach(i=>{const k=ist(i);if(k in st)st[k]++});
+ h+='<div class="dg">'+panel('Fee collection','Billed vs collected · last 6 months',feeChart(I,Rc),'c8')+panel('Invoice status','All invoices this year',donut(Object.keys(st),Object.values(st),300,['#2a9d6a','#F8B900','#3b82f6','#E82D71']),'c4')+
+  panel('Attendance trend','Present % · last 10 school days',chart({chart:{type:'line'},series:[{name:'Present',data:attD}],xaxis:{categories:days.map(d=>d.slice(8)+'/'+d.slice(5,7))},yaxis:{min:0,max:100,labels:{formatter:v=>v==null?'':Math.round(v)+'%'}},stroke:{curve:'smooth',width:3},markers:{size:4},colors:['#3b82f6'],tooltip:{y:{formatter:v=>v==null?'Not marked':v+'%'}}},270),'c8')+
+  panel('Students by class','Active students',donut(CL,CL.map(c=>A.filter(x=>x.cls===c).length),270),'c4')+'</div>';
+ const T=A.map(x=>({x,d:due(DB.inv.filter(i=>i.student===x.id))})).filter(y=>y.d>0).sort((a,b)=>b.d-a.d).slice(0,6),ab2=A.filter(x=>gA(x.id,TD)==='A').slice(0,8),ev=(DB.hol||[]).filter(e=>(e.school==='ALL'||e.school===U.school||e.school==='HQ')&&e.date>=TD).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+ h+='<div class="dg">'+panel('Highest fee dues','Collect directly from here',T.length?'<ul class="feed">'+T.map(y=>'<li><span class="fd" style="--c:#E82D71">'+ico('alert')+'</span><div><b>'+es(y.x.name)+'</b><small>'+es(y.x.reg||'')+' · '+es(y.x.cls)+'</small></div><b class="fa">'+rs(y.d)+'</b>'+bt('fsel',y.x.id,'Collect','s')+'</li>').join('')+'</ul>':'<p class="empty">No dues. Well done!</p>','c4')+
+  panel('Absent today',fD(TD),ab2.length?'<ul class="feed">'+ab2.map(x=>'<li><span class="fd" style="--c:#F47B13">'+ico('att')+'</span><div><b>'+es(x.name)+'</b><small>'+es(x.cls+' '+(x.sec||''))+' · '+es(x.phone||'')+'</small></div></li>').join('')+'</ul>':'<p class="empty">'+(marked?'Everyone is present.':'Attendance not marked yet.')+'</p>','c4')+
+  panel('Upcoming holidays & events','',ev.length?'<ul class="feed">'+ev.map(e=>'<li><span class="fd" style="--c:#8b5cf6">'+ico('cal')+'</span><div><b>'+es(e.title)+'</b><small>'+es(e.type||'')+'</small></div><b class="fa">'+fD(e.date)+'</b></li>').join('')+'</ul>':'<p class="empty">Nothing coming up.</p>','c4')+'</div>';
+ return h}
+const dashOld=V.dash;V.dash=()=>U.role==='super'?dashHQ():(U.role==='admin'||U.role==='principal')?dashSchool():dashOld();
 }
 function endSession(msg){TOK='';BASE=null;try{localStorage.removeItem('tk-erp-token')}catch(e){}if(U){U=null;closeM();$('#app').classList.add('hide');$('#login').classList.remove('hide');document.body.classList.remove('pr');$('#pw').value=''}if(msg)$('#err').textContent=msg}
 function enter(j){useDB(j.db);const u=DB.usr.find(x=>x.id===j.uid);if(!u){endSession('Your login is no longer active.');return}$('#err').textContent='';U=u;if(u.role!=='parent')migrate();ST.mod=u.role==='parent'?'home':'dash';ST.tab=0;ST.more=null;if(u.role==='parent')ST.ch=(kids()[0]||{}).id;$('#login').classList.add('hide');$('#app').classList.remove('hide');render()}

@@ -66,8 +66,11 @@ export default function ErpShell() {
 
       <div id="app" className="hide">
         <aside>
-          <button className="nav" data-x="menu" style={{ background: "rgba(255,255,255,.12)" }}>
-            <span id="mi">◀</span>
+          <button className="nav menu" data-x="menu" aria-label="Show or hide menu">
+            <span className="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </span>
+            <span id="mi" hidden></span>
             <em id="mt">Hide menu</em>
           </button>
           <div className="brand">
@@ -76,7 +79,9 @@ export default function ErpShell() {
           <small id="who"></small>
           <div id="nav" style={{ display: "contents" }}></div>
           <button className="nav out" data-x="logout">
-            <span>🚪</span>
+            <span className="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            </span>
             <em>Log out</em>
           </button>
         </aside>
