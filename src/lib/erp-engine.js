@@ -277,7 +277,7 @@ if(t==3)h+='';return h};
 /* ===== Parent portal ===== */
 const ch=()=>kids().find(s=>s.id===ST.ch)||kids()[0],ntFor=s=>DB.nt.filter(n=>(n.school==='HQ'&&(n.to==='PARENTS'||n.to==='PSCHOOL:'+s.school))||(n.school===s.school&&(n.to==='ALL'||n.to==='CLASS:'+s.cls||n.to==='STU:'+s.id))).sort((a,b)=>a.date<b.date?1:-1);
 const PV={},PIC={home:'🏠',att:'✅',fee:'💳',rep:'📝',hw:'📚',more:'⋯'},PLB={home:'Home',att:'Attendance',fee:'Fees',rep:'Report',hw:'Homework',more:'More'};
-const pHd=()=>`<div class="top" style="margin-bottom:8px"><img src="${LOGO}" alt="True Kids" style="height:44px"><span><button class="chip" data-x="profile">${avU()} Profile</button> <button class="chip" data-x="logout">Log out</button></span></div>`+(kids().length>1?`<div class="chips">${kids().map(s=>`<button class="${s.id===ch().id?'chip on':'chip'}" data-x="pch" data-k="${s.id}">${es(s.name.split(' ')[0])}</button>`).join('')}</div>`:'');
+const pHd=()=>`<div class="top ptop" style="margin-bottom:8px"><span class="plogo"><img src="${pLogo()}" alt="${es(pLogoAlt())}"></span><span><button class="chip" data-x="profile">${avU()} Profile</button> <button class="chip" data-x="logout">Log out</button></span></div>`+(kids().length>1?`<div class="chips">${kids().map(s=>`<button class="${s.id===ch().id?'chip on':'chip'}" data-x="pch" data-k="${s.id}">${es(s.name.split(' ')[0])}</button>`).join('')}</div>`:'');
 const tile=(i,t,k)=>`<button class="tile" data-x="pmore" data-k="${k}"><span>${i}</span>${t}</button>`,row=(i,a,b)=>`<li><span class="dot" style="--c:${COL[a%4]}">${i}</span><span>${b}</span></li>`;
 X.pch=d=>{ST.ch=d.k;render()};X.pmore=d=>{if(['att','fee','rep','hw'].includes(d.k)){ST.mod=d.k;ST.more=null}else{ST.mod='more';ST.more=d.k}render();scrollTo(0,0)};
 X.pmsg=()=>{const t=$('#m_t').value.trim();if(!t)return;DB.msg.push({id:nid(),school:U.school,student:ch().id,from:'P',text:t,time:'Just now'});save();toast('Message sent to the class teacher');render()};
@@ -903,6 +903,36 @@ function dashSchool(){const r=U.role,sc=DB.sch.find(x=>x.code===U.school)||{name
   panel('Upcoming holidays & events','',ev.length?'<ul class="feed">'+ev.map(e=>'<li><span class="fd" style="--c:#8b5cf6">'+ico('cal')+'</span><div><b>'+es(e.title)+'</b><small>'+es(e.type||'')+'</small></div><b class="fa">'+fD(e.date)+'</b></li>').join('')+'</ul>':'<p class="empty">Nothing coming up.</p>','c4')+'</div>';
  return h}
 const dashOld=V.dash;V.dash=()=>U.role==='super'?dashHQ():(U.role==='admin'||U.role==='principal')?dashSchool():dashOld();
+
+/* ===== Parent home: friendly, colourful dashboard ===== */
+{const ph0=PV.home,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+ NI={Circular:'📣',Holiday:'🏖️',Event:'🎉',Attendance:'✅',Fee:'💳',Fees:'💳',Homework:'📚',Exam:'📝',Meeting:'👩‍🏫'},
+ QA=[['📅','Attendance','att','#e3f5ea'],['💳','Fees','fee','#fde7ef'],['📝','Report card','rep','#fff3cf'],['📚','Homework','hw','#e3ecff'],['📣','Circulars','circ','#ffeedd'],['🔔','Alerts','alerts','#fde7ef'],['💬','Messages','msg','#eee6ff'],['✉️','Leave','lve','#e3f5ea'],['🏖️','Holidays','hol','#dff5f7'],['🖼️','Gallery','gal','#fff3cf'],['🚌','Transport','trn','#e3ecff'],['🔐','Pickup','pick','#eee6ff']],
+ box=(t,ic,body,more)=>'<section class="pcard"><div class="ph3"><span>'+ic+' '+t+'</span>'+(more?'<button class="plink" data-x="pmore" data-k="'+more+'">See all →</button>':'')+'</div>'+body+'</section>',
+ empty=(e,t)=>'<p class="pempty"><span>'+e+'</span>'+t+'</p>';
+PV.home=()=>{const s=ch();if(!s)return ph0();
+ const I=tI(s),m=mAtt(s.id,CMO),sc=DB.sch.find(x=>x.code===s.school)||{},H=DB.hw.filter(h=>h.school===s.school&&h.cls===s.cls),hp=H.filter(h=>!h.done.includes(s.id)),N=ntFor(s),td=gA(s.id,TD),dA=due(I),
+  st=({P:['Present','#2a9d6a','✅','Your child is at school today'],T:['Late','#d49100','⏰','Arrived a little late today'],A:['Absent','#E82D71','🏠','Marked absent today'],L:['On leave','#3b82f6','🌴','On approved leave today']})[td]||['Not marked yet','#7b8a82','🕘','The teacher marks attendance in the morning'],
+  ev=(DB.hol||[]).filter(e=>(e.school==='ALL'||e.school==='HQ'||e.school===s.school)&&(e.date||'')>=TD).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3),
+  pn=((U.name||'').replace(/^\s*(mr|mrs|ms|miss|dr|shri|smt)\.?\s+/i,'').trim().split(' ')[0])||'Parent',paid=sum(I,'paid'),tot=paid+dA;
+ const rad=m.t?chart({chart:{type:'radialBar',sparkline:{enabled:true}},series:[m.pct],colors:[m.pct>=75?'#2a9d6a':m.pct>=50?'#F8B900':'#E82D71'],plotOptions:{radialBar:{hollow:{size:'56%'},track:{background:'#eef3ef'},dataLabels:{name:{show:false},value:{offsetY:7,fontSize:'20px',fontWeight:800,color:'#16301f',formatter:v=>Math.round(v)+'%'}}}},stroke:{lineCap:'round'}},118):'<div class="pnor">—</div>';
+ return pHd()+'<div class="ph">'+
+  '<div class="phero"><i class="c1"></i><i class="c2"></i><i class="c3"></i><p class="phg">'+greet()+', '+es(pn)+' 👋</p>'+
+   '<div class="phk">'+av(s,'avh phav')+'<div><h2>'+es(s.name)+'</h2><div class="phtags"><span>🎓 '+es(s.cls+(s.sec?' · '+s.sec:''))+'</span><span>🆔 '+es(s.reg||'—')+'</span>'+(sc.year?'<span>📆 '+es(sc.year)+'</span>':'')+'</div><small>🏫 '+es(sc.name||'')+'</small></div></div></div>'+
+  '<div class="ptoday" style="--c:'+st[1]+'"><span class="pti">'+st[2]+'</span><div><small>Today · '+fD(TD)+'</small><b>'+st[0]+'</b><em>'+st[3]+'</em></div><button class="plink" data-x="pmore" data-k="att">Attendance →</button></div>'+
+  '<div class="pstats">'+
+   '<div class="pst ps1">'+rad+'<b class="sr">'+m.pct+'%</b><small>Attendance in '+es(CMF.split(' ')[0])+'</small><em>'+(m.t?m.p+' of '+m.t+' days present':'No school days yet')+'</em></div>'+
+   '<button class="pst ps2" data-x="pmore" data-k="fee"><span class="psi">💳</span><b>'+(dA?rs(dA):'All paid')+'</b><small>'+(dA?'Fees due':'Fees')+'</small>'+(tot?'<span class="pbar"><i style="width:'+Math.round(paid/tot*100)+'%"></i></span>':'')+'<em>'+(dA?'Tap to view and pay':'Thank you! 💚')+'</em></button>'+
+   '<button class="pst ps3" data-x="pmore" data-k="hw"><span class="psi">📚</span><b>'+(hp.length?hp.length+' pending':'All done')+'</b><small>Homework</small><em>'+(hp.length?'Tap to see the list':'Great work! ⭐')+'</em></button>'+
+  '</div>'+
+  box('Quick access','✨','<div class="pqa">'+QA.map(t=>'<button class="pq" data-x="pmore" data-k="'+t[2]+'"><span style="background:'+t[3]+'">'+t[0]+'</span>'+t[1]+'</button>').join('')+'</div>')+
+  '<div class="pgrid">'+
+   box('Notices for you','📣',N.length?'<ul class="pfeed">'+N.slice(0,3).map(n=>'<li><span class="pfi">'+(NI[n.type]||'🔔')+'</span><div><b>'+es(n.type||'Notice')+'</b><small>'+fD(n.date)+'</small><p>'+es(n.text||'')+'</p></div></li>').join('')+'</ul>':empty('📭','No notices yet.'),N.length?'circ':'')+
+   box('Homework','📚',hp.length?'<ul class="pfeed">'+hp.slice(0,3).map(h=>'<li><span class="pfi" style="background:#e3ecff">📘</span><div><b>'+es(h.title)+'</b><small>Due '+fD(h.due)+'</small></div><button class="pdone" data-x="phw" data-id="'+h.id+'">Mark done</button></li>').join('')+'</ul>':empty('🌟','No pending homework. Well done!'),'hw')+
+   box('Coming up','📅',ev.length?'<ul class="pev">'+ev.map(e=>'<li><span class="pdt"><b>'+es(e.date.slice(8,10))+'</b>'+MON[+e.date.slice(5,7)-1]+'</span><div><b>'+es(e.title)+'</b><small>'+es(e.type||'')+'</small></div></li>').join('')+'</ul>':empty('🗓️','No upcoming holidays or events.'),'hol')+
+   box('Your school','🏫','<ul class="pinfo">'+[['🏫','School',sc.name],['👩‍🏫','Principal',sc.principal],['🕘','Timing',((sc.days||'')+' '+(sc.timing||'')).trim()],['📍','Address',sc.address],['📆','Academic year',sc.year]].filter(x=>x[2]).map(x=>'<li><span>'+x[0]+'</span><div><small>'+x[1]+'</small><b>'+es(x[2])+'</b></div></li>').join('')+'</ul>')+
+  '</div></div>'};
+}
 /* ---- Reports & Analytics with ApexCharts ---- */
 const RIC={sw:'stu',fp:'fr',cmp:'rep',adm:'plus',rev:'money',fee:'fee',fo:'alert',exp:'acc',stu:'stu',att:'att',out:'alert',tch:'stf',dbr:'db'};
 const repKind=t=>/attendance|%/i.test(t)?'pct':/revenue|fee|outstanding|expense|collection|performance/i.test(t)?'money':'count';
@@ -964,7 +994,10 @@ function syr(x){return (x&&(x.ayr||ayOf(x.adm)))||'—'}
 function admY(){return ADMY.year||AYL(AY)}
 function ayOpts(){const r=MD&&MD.k==='stu'&&MD.id?DB.stu.find(x=>x.id===MD.id):null,cur=r&&syr(r)!=='—'?syr(r):'';return [...new Set([cur,admY(),AYL(AY),AYL(AY+1),AYL(AY-1)].filter(Boolean))].map(x=>[x,x])}
 function admPill(){return ADMY.open?' · <span class="admpill">🎓 Admissions open '+es(admY())+'</span>':''}
-fetch('/api/site').then(r=>r.json()).then(j=>{const t=j&&j.data&&j.data.site;if(!t)return;if(t.admYear!=null)ADMY.year=String(t.admYear).trim();ADMY.open=t.admOpen!=='No'&&!!ADMY.year;try{if(U)render()}catch(e){}}).catch(()=>{});
+fetch('/api/site').then(r=>r.json()).then(j=>{const t=j&&j.data&&j.data.site;if(!t)return;if(t.admYear!=null)ADMY.year=String(t.admYear).trim();ADMY.open=t.admOpen!=='No'&&!!ADMY.year;const lg=document.getElementById('lgadm');if(lg&&ADMY.open){document.getElementById('lgadmt').textContent='Admissions open '+ADMY.year;lg.hidden=false}try{if(U)render()}catch(e){}}).catch(()=>{});
+function pSch(){const k=typeof ch==='function'&&ch();return k?DB.sch.find(x=>x.code===k.school):null}
+function pLogo(){const c=pSch(),l=c&&c.logo;return typeof l==='string'&&/^(data:image\/|https:\/\/|\/)/.test(l)?l:LOGO}
+function pLogoAlt(){const c=pSch();return (c&&c.name)||'True Kids'}
 function endSession(msg){TOK='';BASE=null;try{localStorage.removeItem('tk-erp-token')}catch(e){}if(U){U=null;closeM();$('#app').classList.add('hide');$('#login').classList.remove('hide');document.body.classList.remove('pr');$('#pw').value=''}if(msg)$('#err').textContent=msg}
 function enter(j){useDB(j.db);const u=DB.usr.find(x=>x.id===j.uid);if(!u){endSession('Your login is no longer active.');return}$('#err').textContent='';U=u;if(u.role!=='parent')migrate();ST.mod=u.role==='parent'?'home':'dash';ST.tab=0;ST.more=null;if(u.role==='parent')ST.ch=(kids()[0]||{}).id;$('#login').classList.add('hide');$('#app').classList.remove('hide');render()}
 function login(){const id=$('#u').value.trim(),p=$('#pw').value;if(!id||!p){$('#err').textContent='Please enter your login ID and password.';return}const g=$('#go');g.disabled=true;$('#err').textContent='';API('/login',{method:'POST',body:JSON.stringify({u:id,p})}).then(j=>{TOK=j.token;try{localStorage.setItem('tk-erp-token',TOK)}catch(e){}enter(j)}).catch(e=>{$('#err').textContent=e.message}).finally(()=>{g.disabled=false})}
