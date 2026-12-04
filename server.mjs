@@ -185,12 +185,20 @@ function freshDB() {
   db.usr.push({ id: "i" + (++db.seq).toString(36), username: ERP_USER, password: ERP_PASS, role: "super", name: "Head Office", school: "HQ" });
   return db;
 }
+// Each receipt, franchise payment and franchise has a verification code (vc) printed in its QR code.
+const VC_COLLS = ["rcp", "pay", "fr"];
+const mkVc = (coll, id) => crypto.createHmac("sha256", SECRET).update("vc:" + coll + ":" + id).digest("base64url").replace(/[^a-zA-Z0-9]/g, "").slice(0, 12);
+function backfillVc(db) {
+  let n = 0;
+  for (const c of VC_COLLS) for (const x of db[c] || []) if (x && x.id && !x.vc) { x.vc = mkVc(c, x.id); n++; }
+  return n;
+}
 let DB;
 async function getDB() {
   if (!DB) {
     const b = await store.get("erp-db.json");
     DB = b ? JSON.parse(b.toString()) : freshDB();
-    if (!b) await store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "application/json");
+    if (!b || backfillVc(DB)) await store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "application/json");
   }
   return DB;
 }
@@ -298,6 +306,11 @@ function applyOps(u, ops) {
           if (coll === "usr" && rec.school !== u.school) { rejected++; continue; }
         }
       }
+      if (VC_COLLS.includes(coll)) {
+        if (next === rec) next = { ...rec };
+        if (old && old.vc) next.vc = old.vc;
+        else if (typeof next.vc !== "string" || !/^[a-zA-Z0-9]{8,24}$/.test(next.vc)) next.vc = mkVc(coll, next.id);
+      }
       if (old) db[coll][i] = next; else db[coll].push(next);
     }
   }
@@ -362,6 +375,25 @@ async function erpApi(req, res, p) {
 // Public: the home page admission and franchise forms. Each one becomes an ERP enquiry (collection enq)
 // with status New, visible to Head Office under Website Enquiries.
 const ENQ_HITS = new Map();
+// Public check of a receipt or franchise certificate from its QR code. Needs the id and its secret code.
+async function verify(req, res) {
+  const q = new URL(req.url, "http://x").searchParams, k = q.get("k"), id = q.get("id") || "", c = q.get("c") || "";
+  const db = await getDB(), coll = { r: "rcp", p: "pay", f: "fr" }[k];
+  const x = coll && (db[coll] || []).find((z) => z.id === id);
+  if (!x || !x.vc || !c || !same(x.vc, c)) return json(res, 404, { ok: false });
+  const sch = (code) => (db.sch || []).find((z) => z.code === code) || {};
+  if (coll === "rcp") {
+    const s = (db.stu || []).find((z) => z.id === x.student) || {};
+    return json(res, 200, { ok: true, kind: "Fee receipt", rows: [["Receipt no.", x.no], ["Date", x.date], ["School", (sch(x.school).name || "True Kids") + " (" + x.school + ")"], ["Student", s.name || "—"], ["Student ID", s.reg || "—"], ["Class", ((s.cls || "") + " " + (s.sec || "")).trim() || "—"], ["Fee", (x.head || "") + " " + (x.month || "")], ["Amount received", x.amt], ["Payment mode", x.mode || "—"]], status: "Genuine receipt" });
+  }
+  if (coll === "pay") {
+    const f = (db.fr || []).find((z) => z.code === x.school) || {};
+    return json(res, 200, { ok: true, kind: "Franchise payment receipt", rows: [["Receipt no.", "FP-" + x.id.slice(1)], ["Date", x.date], ["Received from", (f.owner || "—") + " · True Kids " + (f.branch || "")], ["School ID", x.school], ["Payment for", x.type || "—"], ["Amount received", x.amount], ["Payment mode", x.mode || "—"], ["Payment status", x.status || "—"]], status: "Genuine receipt" });
+  }
+  const today = new Date().toISOString().slice(0, 10), valid = x.status === "Active" && (!x.expiry || x.expiry >= today);
+  return json(res, 200, { ok: true, kind: "Franchise certificate", rows: [["Certificate no.", "TK/FR/" + x.code + "/" + String(x.start || "").slice(0, 4)], ["Franchise owner", x.owner || "—"], ["School", "True Kids – " + (x.branch || "")], ["School ID", x.code], ["Valid from", x.start || "—"], ["Valid until", x.expiry || "—"]], status: valid ? "Genuine and valid" : "Genuine, but no longer valid (" + (x.status !== "Active" ? "franchise inactive" : "expired") + ")", valid });
+}
+
 async function enquiry(req, res) {
   const ip = ipOf(req), h = ENQ_HITS.get(ip);
   if (h && h.n >= 6 && Date.now() - h.t < 10 * 60e3) return json(res, 429, { error: "You have sent several enquiries already. Please wait a few minutes or call us." });
@@ -413,6 +445,7 @@ http.createServer(async (req, res) => {
     if (p.startsWith("/api/site")) return await siteApi(req, res, p);
     if (p.startsWith("/api/erp/")) return await erpApi(req, res, p);
     if (p === "/api/enquiry" && req.method === "POST") return await enquiry(req, res);
+    if (p === "/api/verify" && req.method === "GET") return await verify(req, res);
     if (p.startsWith("/media/")) return await media(req, res, p);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
     return await serveStatic(req, res, p);

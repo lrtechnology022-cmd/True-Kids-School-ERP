@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verify – True Kids</title>
+<link rel="icon" href="/logo.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff8e6;color:#1d2b24;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px}
+  .box{background:#fff;max-width:520px;width:100%;border-radius:18px;border:2px solid #08633D;overflow:hidden;box-shadow:0 10px 30px rgba(8,99,61,.12)}
+  .hd{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:3px solid #F8B900}
+  .hd img{height:52px}
+  .hd b{display:block;font-size:18px;color:#08633D}
+  .hd span{font-size:13px;color:#66756d}
+  .st{margin:16px 18px 6px;padding:14px;border-radius:12px;font-weight:800;font-size:18px;display:flex;gap:10px;align-items:center}
+  .ok{background:#e3f3ea;color:#08633D}
+  .warn{background:#fff1e0;color:#b4580a}
+  .bad{background:#fde7ee;color:#b5194f}
+  .st i{font-style:normal;font-size:26px}
+  .kind{margin:8px 18px 0;color:#66756d;font-size:14px}
+  table{width:calc(100% - 36px);margin:8px 18px 18px;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #eef2ef;vertical-align:top}
+  th{color:#66756d;font-weight:600;width:42%}
+  .ft{background:#08633D;color:#fff;font-size:12.5px;padding:10px 18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="hd"><img src="/logo.png" alt="True Kids"><div><b>True Kids – Document check</b><span>True Kind Foundation · Preschool &amp; Day Boarding</span></div></div>
+  <div id="out"><p class="kind" style="margin:18px">Checking…</p></div>
+  <div class="ft">This page checks the document against True Kids records.</div>
+</div>
+<script>
+(async () => {
+  const out = document.getElementById('out'), q = new URLSearchParams(location.search);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = (n) => typeof n === 'number' ? '₹' + n.toLocaleString('en-IN') : esc(n);
+  const date = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('-') : esc(d);
+  let j = null;
+  try { const r = await fetch('/api/verify?' + new URLSearchParams({ k: q.get('k') || '', id: q.get('id') || '', c: q.get('c') || '' })); j = await r.json(); } catch (e) { j = null; }
+  if (!j) { out.innerHTML = '<div class="st warn"><i>!</i>Could not check right now. Please try again.</div><p class="kind" style="margin-bottom:18px">Check your internet connection and scan again.</p>'; return; }
+  if (!j.ok) { out.innerHTML = '<div class="st bad"><i>✗</i>Not found</div><p class="kind" style="margin-bottom:18px">This document could not be found in True Kids records. It may be cancelled, changed or not genuine. Please contact the school office.</p>'; return; }
+  const good = j.valid !== false;
+  out.innerHTML = '<div class="st ' + (good ? 'ok' : 'warn') + '"><i>' + (good ? '✓' : '!') + '</i>' + esc(j.status) + '</div><p class="kind">' + esc(j.kind) + '</p><table>' +
+    j.rows.map(([k, v]) => '<tr><th>' + esc(k) + '</th><td>' + (/amount/i.test(k) ? money(v) : /date|valid/i.test(k) ? date(v) : esc(v)) + '</td></tr>').join('') + '</table>';
+})();
+</script>
+</body>
+</html>

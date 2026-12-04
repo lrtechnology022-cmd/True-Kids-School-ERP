@@ -4,6 +4,7 @@
 // and saves data on the server (server.mjs, /api/erp).
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import qrcode from 'qrcode-generator';
 
 let started = false;
 export function startERP() {
@@ -22,7 +23,7 @@ const nid=()=>'i'+(++DB.seq).toString(36)+Math.random().toString(36).slice(2,5);
 let BASE=null,TOK='',SQ=Promise.resolve(),PEND=0;try{TOK=localStorage.getItem('tk-erp-token')||''}catch(e){}
 const API=(p,o)=>fetch('/api/erp'+p,Object.assign({},o,{headers:Object.assign({'content-type':'application/json'},TOK?{authorization:'Bearer '+TOK}:{})})).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401&&p!=='/login'){endSession('Your session has ended. Please log in again.');throw new Error('Please log in again')}if(!r.ok)throw new Error(j.error||('Error '+r.status));return j});
 const diff=()=>{const B=JSON.parse(BASE),o={up:{},del:{},maps:{},seq:DB.seq};let any=0;for(const k of Object.keys(DB)){const a=DB[k],b=B[k];if(Array.isArray(a)){const bm=new Map((b||[]).map(r=>[r.id,JSON.stringify(r)])),seen=new Set();for(const r of a){if(!r||r.id==null)continue;seen.add(r.id);if(bm.get(r.id)!==JSON.stringify(r)){(o.up[k]=o.up[k]||[]).push(r);any=1}}for(const id of bm.keys())if(!seen.has(id)){(o.del[k]=o.del[k]||[]).push(id);any=1}}else if(a&&typeof a==='object'){const bb=b||{};for(const s of Object.keys(a))if(JSON.stringify(a[s])!==JSON.stringify(bb[s])){(o.maps[k]=o.maps[k]||{})[s]=a[s];any=1}for(const s of Object.keys(bb))if(!(s in a)){(o.maps[k]=o.maps[k]||{})[s]=null;any=1}}}return any?o:null};
-const save=()=>{if(!BASE||!U)return;const ops=diff();if(!ops)return;BASE=JSON.stringify(DB);PEND++;SQ=SQ.then(()=>API('/db',{method:'POST',body:JSON.stringify(ops)})).then(j=>{if(j.rejected)toast('Some changes were not saved because your login cannot make them')}).catch(e=>{toast('Could not save: '+e.message)}).finally(()=>{PEND--})};
+const save=()=>{if(!BASE||!U)return;stampVc();const ops=diff();if(!ops)return;BASE=JSON.stringify(DB);PEND++;SQ=SQ.then(()=>API('/db',{method:'POST',body:JSON.stringify(ops)})).then(j=>{if(j.rejected)toast('Some changes were not saved because your login cannot make them')}).catch(e=>{toast('Could not save: '+e.message)}).finally(()=>{PEND--})};
 const blankDB=()=>{const d={seq:1000,att:{},tio:{},rp:{},sig:{}};['sch','fr','stu','stf','cls','inv','rcp','gr','hw','tt','nt','msg','lv','slv','led','hol','gal','usr','dbl','auth','pick','veh','res','app','doc','asm','disc','pay','fh','onl','pyr','mail','sub','apt','tc','enq','fdue','cat','ord'].forEach(k=>d[k]=[]);d.hq={};return d};
 const useDB=d=>{const b=blankDB();Object.keys(b).forEach(k=>{if(d[k]==null)d[k]=b[k]});d.usr=d.usr.filter(Boolean);DB=d;BASE=JSON.stringify(DB)};
 const load=()=>{DB=blankDB()};
@@ -354,8 +355,33 @@ else{const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=pdf.internal.pa
 toast('File ready: '+name+'.'+(type==='png'?'png':'pdf'))}catch(e){if(!e||e.code!=='declined')toast('Could not create the file. Use Print and choose Save as PDF.')}finally{box.remove()}}
 const hdrP=(sc,title,no,date)=>`<div class="rch"><img src="${LOGO}" alt="True Kids"><div class="rcs"><b>${es(sc.name||'True Kids Head Office')}</b>${sc.code?'<br>School ID: <b>'+es(sc.code)+'</b>':''}<br>${es(sc.address||'')}</div><div class="rcn"><span>${es(title)}</span><b>${es(no||'')}</b><br>Date: ${es(date||TD)}</div></div>`;
 const kvr=r=>`<table class="kvt">${r.map(x=>`<tr><th>${es(x[0])}</th><td>${es(x[1])}</td></tr>`).join('')}</table>`;
-const rcpH=(r,eid)=>{const s=DB.stu.find(x=>x.id===r.student)||{},sc=DB.sch.find(x=>x.code===r.school)||{},inv=DB.inv.find(i=>i.id===r.inv),tot=inv?inv.amt-inv.disc+inv.fine:r.amt,paid=inv?inv.paid:r.amt,b=r.bal!=null?r.bal:Math.max(0,tot-paid);return`<div class="paper rc" id="${eid}">${hdrP(sc,'FEE RECEIPT',r.no,r.date)}${kvr([['Received from',s.father||'—'],['Student',(s.name||'—')+' · '+(s.cls||'')+' '+(s.sec||'')],['Student ID',s.reg||'—'],['Fee',r.head+' '+(r.month||'')],['Payment mode',r.mode],['Transaction ID',r.txn||'—'],['Fee total',rs(tot)],['Amount paid now',rs(r.amt)],['Total paid so far',rs(paid)],['Balance after payment',rs(b)],['Amount in words','Rupees '+NW(r.amt)+' only'],['Received by',r.by||'School office'],['Status',b<=0?'PAID IN FULL':'PART PAYMENT']])}<div class="rcf">This is a computer generated receipt. Thank you for your payment.</div></div>`};
-const payH=(p,eid)=>{const f=DB.fr.find(x=>x.code===p.school)||{},sc={name:'True Kids Head Office',address:'True Kind Foundation'};return`<div class="paper rc" id="${eid}">${hdrP(sc,'PAYMENT RECEIPT','FP-'+p.id.slice(1),p.date)}${kvr([['Received from',(f.owner||'—')+' · True Kids '+(f.branch||'')],['Franchise (School) ID',p.school],['Payment for',p.type],['Amount received',rs(p.amount)],['Payment mode',p.mode],['Transaction reference',p.ref||'—'],['Amount in words','Rupees '+NW(p.amount)+' only'],['Status',p.status]])}<div class="rcf">This is a computer generated receipt. Thank you for your payment.</div></div>`};
+const fD=d=>d?String(d).slice(0,10).split('-').reverse().join('-'):'—';
+const mkVc=()=>{const a=new Uint8Array(10);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')};
+const stampVc=()=>{if(!U||U.role==='parent')return;(U.role==='super'?['rcp','pay','fr']:['rcp']).forEach(k=>(DB[k]||[]).forEach(x=>{if(!x.vc)x.vc=mkVc()}))};
+const vcOf=r=>{if(!r.vc){r.vc=mkVc();setTimeout(save,0)}return r.vc};
+const vUrl=(k,r)=>location.origin+'/verify?k='+k+'&id='+encodeURIComponent(r.id)+'&c='+vcOf(r);
+const qrI=u=>{try{const q=qrcode(0,'M');q.addData(u);q.make();return '<img src="'+q.createDataURL(4,2)+'" alt="QR code to verify">'}catch(e){return ''}};
+const rxHead=(sc,title,k,rec)=>'<div class="rxh"><img class="rxl" src="'+LOGO+'" alt="True Kids"><div class="rxs"><div class="rxn">'+es(sc.name||'True Kids Head Office')+'</div><div class="rxsub">Preschool &amp; Day Boarding · A unit of True Kind Foundation</div>'+(sc.address?'<div>'+es(sc.address)+'</div>':'')+'<div>'+(sc.code?'School ID: <b>'+es(sc.code)+'</b> · ':'')+'Session '+es(sc.year||AYS)+'</div></div><div class="rxq">'+qrI(vUrl(k,rec))+'<small>Scan to verify</small></div></div><div class="rxt">'+title+'</div>';
+const rxFoot=(st,ok)=>'<div class="rxst '+(ok?'':'pt')+'">'+st+'</div><div class="rxf">This is a computer-generated receipt and does not require a signature.<br>Scan the QR code to check that this receipt is genuine.</div>';
+const rcpH=(r,eid)=>{const s=DB.stu.find(x=>x.id===r.student)||{},sc=DB.sch.find(x=>x.code===r.school)||{},inv=DB.inv.find(i=>i.id===r.inv),tot=inv?inv.amt-inv.disc+inv.fine:r.amt,b=r.bal!=null?r.bal:Math.max(0,tot-(inv?inv.paid:r.amt)),before=Math.max(0,tot-b-r.amt);
+ const P=[[r.head,r.month||'—',inv?inv.amt:r.amt]];if(inv&&inv.disc)P.push(['Less: discount','',-inv.disc]);if(inv&&inv.fine)P.push(['Add: late fine','',inv.fine]);
+ return '<div class="paper rx" id="'+eid+'">'+rxHead(sc,'FEE RECEIPT','r',r)+
+ '<div class="rxm"><span>Receipt No. <b>'+es(r.no)+'</b></span><span>Date <b>'+fD(r.date)+'</b></span></div>'+
+ '<table class="rxd"><tr><th>Student name</th><td><b>'+es(s.name||'—')+'</b></td><th>Student ID</th><td><b>'+es(s.reg||'—')+'</b></td></tr><tr><th>Class &amp; section</th><td>'+es((s.cls||'')+' '+(s.sec||''))+'</td><th>Roll no.</th><td>'+es(s.roll||'—')+'</td></tr><tr><th>Father / guardian</th><td>'+es(s.father||s.guardian||'—')+'</td><th>Mobile</th><td>'+es(s.phone||'—')+'</td></tr></table>'+
+ '<table class="rxp"><tr><th style="width:56px">S.No.</th><th>Particulars</th><th>Month</th><th class="rr">Amount</th></tr>'+P.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+es(x[0])+'</td><td>'+es(x[1])+'</td><td class="rr">'+(x[2]<0?'− '+rs(-x[2]):rs(x[2]))+'</td></tr>').join('')+
+ '<tr class="rxs1"><td colspan="3">Total fee</td><td class="rr">'+rs(tot)+'</td></tr>'+(before?'<tr class="rxs1"><td colspan="3">Paid earlier</td><td class="rr">'+rs(before)+'</td></tr>':'')+
+ '<tr class="rxpay"><td colspan="3">Amount received now</td><td class="rr">'+rs(r.amt)+'</td></tr><tr class="rxs1"><td colspan="3">Balance due</td><td class="rr">'+rs(b)+'</td></tr></table>'+
+ '<div class="rxw">Amount received in words: <b>Rupees '+es(NW(r.amt))+' only</b></div>'+
+ '<div class="rxg"><span>Payment mode: <b>'+es(r.mode||'—')+'</b></span><span>Transaction ID: <b>'+es(r.txn||'—')+'</b></span><span>Received by: <b>'+es(r.by||'School office')+'</b></span></div>'+
+ rxFoot(b<=0?'PAID':'PART PAID',b<=0)+'</div>'};
+const payH=(p,eid)=>{const f=DB.fr.find(x=>x.code===p.school)||{},sc={name:'True Kids Head Office',address:'True Kind Foundation'},ok=(p.status||'')!=='Pending';
+ return '<div class="paper rx" id="'+eid+'">'+rxHead(sc,'PAYMENT RECEIPT','p',p)+
+ '<div class="rxm"><span>Receipt No. <b>FP-'+es(p.id.slice(1))+'</b></span><span>Date <b>'+fD(p.date)+'</b></span></div>'+
+ '<table class="rxd"><tr><th>Received from</th><td><b>'+es(f.owner||'—')+'</b></td><th>School ID</th><td><b>'+es(p.school)+'</b></td></tr><tr><th>School</th><td>True Kids – '+es(f.branch||'')+'</td><th>Mobile</th><td>'+es(f.phone||'—')+'</td></tr></table>'+
+ '<table class="rxp"><tr><th style="width:56px">S.No.</th><th>Particulars</th><th class="rr">Amount</th></tr><tr><td>1</td><td>'+es(p.type||'Payment')+(p.note?' <small>('+es(p.note)+')</small>':'')+'</td><td class="rr">'+rs(p.amount)+'</td></tr><tr class="rxpay"><td colspan="2">Amount received</td><td class="rr">'+rs(p.amount)+'</td></tr></table>'+
+ '<div class="rxw">Amount received in words: <b>Rupees '+es(NW(p.amount))+' only</b></div>'+
+ '<div class="rxg"><span>Payment mode: <b>'+es(p.mode||'—')+'</b></span><span>Reference: <b>'+es(p.ref||'—')+'</b></span><span>Status: <b>'+es(p.status||'—')+'</b></span></div>'+
+ rxFoot(ok?'RECEIVED':'PENDING',ok)+'</div>'};
 const bt=(a,id,t,c)=>`<button class="btn ${c||''}" data-x="${a}" data-id="${id}">${t}</button>`;
 X.rview=d=>{const r=DB.rcp.find(x=>x.id===d.id),s=DB.stu.find(x=>x.id===r.student)||{};openM(rcpH(r,'rcbox')+`<p class="noprint" style="color:var(--mut);margin:0 0 8px">Receipt copy emailed to ${es(s.pemail||'the parent (no email on file)')}.</p><p class="noprint">${bt('rdl',r.id,'Download PDF')} <button class="btn y" data-x="print">Print</button> <button class="btn r" data-x="close">Close</button></p>`)};
 X.rdl=d=>{const r=DB.rcp.find(x=>x.id===d.id);dlHtml(rcpH(r,'tmp'),'Receipt-'+r.no,'pdf',760)};
@@ -692,6 +718,25 @@ const fee0=V.fee;V.fee=()=>{const h=fee0();if(ST.tab!=1||U.role==='parent')retur
  return o};
 X.fsel=d=>{ST.stu=d.id;const s=DB.stu.find(x=>x.id===d.id);if(s)ST.fcl=s.cls;render();const b=$('#fsbox');b&&b.scrollIntoView({behavior:'smooth'})};
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.st==='stu'&&U&&U.role!=='parent'&&ST.tab==1){const s=DB.stu.find(x=>x.id===t.value);if(s&&s.cls!==ST.fcl){ST.fcl=s.cls;render()}}});
+}
+/* Franchise certificate: issued to the franchise owner; Head Office and the franchise can view and download it */
+{const fcNo=f=>'TK/FR/'+f.code+'/'+String(f.start||TD).slice(0,4);
+const fcH=(f,eid)=>'<div class="paper tcx fcx" id="'+eid+'"><img class="tcw" src="'+LOGO+'" alt=""><img class="tcl" src="'+LOGO+'" alt="True Kids"><div class="tcs"><b style="font-size:17px;color:#08633D">True Kind Foundation</b><br>True Kids Preschool &amp; Day Boarding</div><div class="tct">CERTIFICATE OF FRANCHISE</div><i></i>'+
+ '<div class="tcm"><span>Certificate No: '+es(fcNo(f))+'</span><span>Date of issue: '+fD(f.start)+'</span></div>'+
+ '<p class="fcb">This is to certify that</p><div class="fcn">'+es(f.owner||'—')+'</div>'+
+ '<p class="fcb">has been appointed as an <b>Authorised Franchise Partner</b> of <b>True Kids Preschool &amp; Day Boarding</b> and is permitted to run the school <b>True Kids – '+es(f.branch||'')+'</b> (School ID <b>'+es(f.code)+'</b>)'+(f.address?' at '+es(f.address):'')+', following the True Kids programme, brand and quality standards.</p>'+
+ '<p class="fcb" style="margin-top:0">Valid from <b>'+fD(f.start)+'</b> to <b>'+fD(f.expiry)+'</b></p>'+
+ '<div class="tcg"><div style="text-align:left">Issued by<br><b>True Kind Foundation</b><br>True Kids Head Office</div><div class="seal">TRUE KIDS<br>AUTHORISED<br>FRANCHISE</div><div class="fcq">'+qrI(vUrl('f',f))+'Scan to verify</div></div>'+
+ '<p style="font-size:12px;color:#66756d;margin:0 0 12px">This certificate is computer-generated and is valid without a signature. Scan the QR code to check that it is genuine and still valid.</p><div class="tcb"><i></i><i></i><i></i><i></i></div></div>';
+const fcOf=id=>{const f=DB.fr.find(x=>x.id===id);return f&&!isOwn(f)?f:null};
+X.fcview=d=>{const f=fcOf(d.id);if(!f){toast('Certificates are only for franchise schools');return}openM(fcH(f,'fcbox')+'<p class="noprint">'+bt('fcdl',f.id,'Download PDF')+' <button class="btn y" data-x="print">Print</button> <button class="btn r" data-x="close">Close</button></p>')};
+X.fcdl=d=>{const f=fcOf(d.id);if(f)dlHtml(fcH(f,'tmp'),'Franchise-certificate-'+f.code,'pdf',900)};
+const fa0=CR.fr.acts||[];CR.fr.acts=[r=>isOwn(r)?'':ab('Certificate','fcview','fr',r.id,'y'),...fa0];
+const sa0=CR.sch.acts||[];CR.sch.acts=sa0.map((a,i)=>i?a:(x=>{const f=DB.fr.find(y=>y.code===x.code);return a(x)+(f&&!isOwn(f)?ab('Certificate','fcview','fr',f.id):'')}));
+const fr1=V.fr;V.fr=()=>fr1().replace(/(data-x="agdl" data-id="([^"]+)"[^>]*>Download PDF<\/button>)/g,(m,a,id)=>fcOf(id)?a+' <button class="btn s" data-x="fcview" data-id="'+id+'">Certificate</button>':a);
+const d0=V.dash;V.dash=()=>{const h=d0();if(U.role!=='admin')return h;const f=DB.fr.find(x=>x.code===U.school);if(!f||isOwn(f))return h;
+ const c=card('Your franchise certificate','<p style="margin:0 0 10px">Issued to <b>'+es(f.owner||'')+'</b> for True Kids – '+es(f.branch||'')+' · Certificate No '+es(fcNo(f))+' · Valid till '+fD(f.expiry)+'</p>'+bt('fcview',f.id,'View certificate','y')+' '+bt('fcdl',f.id,'Download PDF'));
+ const i=h.indexOf('<div class="grid">');return i<0?h+c:h.slice(0,i)+c+h.slice(i)};
 }
 function endSession(msg){TOK='';BASE=null;try{localStorage.removeItem('tk-erp-token')}catch(e){}if(U){U=null;closeM();$('#app').classList.add('hide');$('#login').classList.remove('hide');document.body.classList.remove('pr');$('#pw').value=''}if(msg)$('#err').textContent=msg}
 function enter(j){useDB(j.db);const u=DB.usr.find(x=>x.id===j.uid);if(!u){endSession('Your login is no longer active.');return}$('#err').textContent='';U=u;if(u.role!=='parent')migrate();ST.mod=u.role==='parent'?'home':'dash';ST.tab=0;ST.more=null;if(u.role==='parent')ST.ch=(kids()[0]||{}).id;$('#login').classList.add('hide');$('#app').classList.remove('hide');render()}

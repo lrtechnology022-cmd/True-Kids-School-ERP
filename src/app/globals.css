@@ -270,3 +270,37 @@ span.pv{display:grid;place-items:center;font:800 36px var(--font-baloo);backgrou
 .idp{overflow:hidden}
 .idp img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 
+/* receipts (fee + franchise payment) */
+.rx{position:relative;max-width:760px;margin:0 auto 14px;border:2px solid #08633D;border-radius:8px;padding:0 0 12px;overflow:hidden;font-size:14px;color:#1d2b24;background:#fff}
+.rx .rxh{display:flex;gap:14px;align-items:center;padding:14px 18px 10px;border-bottom:3px solid #F8B900}
+.rx .rxl{height:62px;width:auto}
+.rx .rxs{flex:1;line-height:1.45;font-size:13px;color:#44554c}
+.rx .rxn{font:800 22px var(--font-baloo),sans-serif;color:#08633D;line-height:1.1}
+.rx .rxsub{font-weight:700;color:#E82D71}
+.rx .rxq{text-align:center;flex:none}
+.rx .rxq img{width:96px;height:96px;display:block;image-rendering:pixelated}
+.rx .rxq small{font-size:10.5px;color:#66756d}
+.rx .rxt{background:#08633D;color:#fff;text-align:center;font-weight:800;letter-spacing:4px;padding:6px;font-size:15px}
+.rx .rxm{display:flex;justify-content:space-between;padding:8px 18px;background:#fff8e1;border-bottom:1px solid #eadfc4;gap:8px;flex-wrap:wrap}
+.rx table{width:calc(100% - 36px);margin:10px 18px 0;border-collapse:collapse}
+.rx .rxd th,.rx .rxd td{border:1px solid #d9e6de;padding:6px 8px;text-align:left;font-size:13.5px}
+.rx .rxd th{background:#f2f8f4;color:#44554c;font-weight:600;width:20%}
+.rx .rxp th{background:#08633D;color:#fff;padding:7px 8px;text-align:left;font-size:13px}
+.rx .rxp td{border-bottom:1px solid #e6ece8;padding:7px 8px}
+.rx .rr{text-align:right!important;white-space:nowrap}
+.rx .rxs1 td{font-weight:600;background:#fafcfb}
+.rx .rxpay td{font-weight:800;background:#e3f3ea;color:#08633D;font-size:15px}
+.rx .rxw{margin:10px 18px 0;padding:8px 10px;border:1px dashed #b9cfc2;border-radius:6px;background:#fbfdfc}
+.rx .rxg{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 18px 0;font-size:13.5px}
+.rx .rxst{position:absolute;right:30px;bottom:100px;transform:rotate(-14deg);border:3px solid #2a9d6a;color:#2a9d6a;font-weight:900;letter-spacing:3px;padding:2px 14px;border-radius:8px;font-size:20px;opacity:.75}
+.rx .rxst.pt{border-color:#F47B13;color:#F47B13}
+.rx .rxf{text-align:center;color:#66756d;font-size:12px;margin:14px 18px 0;border-top:1px dashed #ccc;padding-top:8px;line-height:1.5}
+@media (max-width:600px){.rx .rxh{flex-wrap:wrap}.rx .rxd th{width:auto}.rx .rxst{display:none}}
+/* franchise certificate */
+.fcx{max-width:900px;margin:0 auto 14px;text-align:center}
+.fcx .tct{font-size:36px}
+.fcx .fcn{font:800 30px var(--font-baloo),serif;color:#E82D71;margin:6px 0 2px}
+.fcx .fcb{font-size:16px;line-height:1.8;margin:6px 40px 10px}
+.fcx .fcq{display:flex;flex-direction:column;align-items:center;font-size:11px;color:#66756d}
+.fcx .fcq img{width:92px;height:92px;display:block;margin-bottom:4px;image-rendering:pixelated}
+.fcx .tcg>.seal{flex:none;width:112px;height:112px}
