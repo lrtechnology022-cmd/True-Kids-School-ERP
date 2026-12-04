@@ -345,7 +345,6 @@ async function enquiry(req, res) {
   const clean = (v, n) => Array.from(String(v == null ? "" : v), (c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").trim().slice(0, n);
   const kind = b.kind === "franchise" ? "Franchise" : "Admission";
   const name = clean(b.name, 80), phone = clean(b.phone, 20), detail = clean(b.detail, 120), msg = clean(b.msg, 1000);
-  if (b.hp) return json(res, 200, { ok: true }); // hidden field filled in: a bot
   if (name.length < 2) return json(res, 400, { error: "Please enter your name." });
   const digits = phone.replace(/[^0-9]/g, "");
   if (digits.length < 10 || digits.length > 13) return json(res, 400, { error: "Please enter a valid 10-digit mobile number." });
