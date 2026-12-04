@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>True Kids Admin Demo</title>
+<title>True Kids Super Admin</title>
+<meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
@@ -31,8 +32,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:3px solid var(--yellow)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:8px;padding-bottom:8px}
 header img{height:54px;width:auto;display:block}
-nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
-nav a{display:block;text-decoration:none;font:500 1rem Fredoka;padding:8px 14px;border-radius:99px}nav a:hover{background:var(--soft)}
+nav ul{display:flex;gap:2px;list-style:none;margin:0;padding:0;align-items:center}
+nav a{display:block;text-decoration:none;font:500 .92rem Fredoka;padding:6px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--soft)}
 #menu{display:none;background:var(--soft);border:0;border-radius:12px;font-size:1.5rem;padding:6px 12px;color:var(--text)}
 .hero{background:linear-gradient(180deg,#fff8d6,var(--bg));padding:50px 0 70px;overflow:hidden}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(180deg,#1d2a14,var(--bg))}}
@@ -79,6 +80,7 @@ footer h3{color:#fff;font-size:1.1rem}footer a{display:block;text-decoration:non
 @media (max-width:900px){.hero .wrap,.about .wrap,.day,.contact .wrap,footer .wrap{grid-template-columns:1fr}.g5{grid-template-columns:repeat(2,1fr)}.g3,.g4,.gal{grid-template-columns:repeat(2,1fr)}
 #menu{display:block}nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:3px solid var(--yellow);padding:10px 20px}nav.open{display:block}nav ul{flex-direction:column}section{padding:56px 0}header img{height:46px}}
 @media (max-width:520px){.g5,.g3,.g4{grid-template-columns:1fr}}
+@media (max-width:1180px){#menu{display:block}nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:3px solid var(--yellow);padding:10px 20px;max-height:75vh;overflow:auto}nav.open{display:block}nav ul{flex-direction:column;align-items:stretch}nav a{font-size:1rem;padding:10px 14px}nav a.btn{display:block;text-align:center;margin:6px 0 0}}
 
 .hc{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 0}.hc a{text-decoration:none;font:600 1rem Fredoka;background:var(--surface);border:2px solid var(--green);color:var(--green);border-radius:99px;padding:8px 18px}
 .hi{display:block;font-size:2.6rem;line-height:1.1;margin-bottom:8px}
@@ -157,7 +159,7 @@ details.ac{padding:0}details.ac .row{border:0;margin:0;border-top:2px solid var(
 <button id="menu" aria-label="Open menu" aria-expanded="false">☰</button>
 <nav id="nav"><ul>
 <li><a href="#about">About</a></li><li><a href="#programs">Programs</a></li><li><a href="#facilities">Facilities</a></li><li><a href="#day">A Day at True Kids</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#contact">Contact</a></li><li><a class="fr" href="#franchise">Franchise</a></li>
-<li><a class="btn" style="padding:8px 20px;box-shadow:none" href="#contact">Admission Enquiry</a></li></ul></nav>
+<li><a class="btn" style="padding:7px 14px;font-size:.92rem;box-shadow:none;margin-left:4px" href="#contact">Admission Enquiry</a></li></ul></nav>
 </div></header>
 
 <main id="home">
@@ -303,7 +305,7 @@ var DATA=JSON.parse(document.getElementById('site-data').textContent);
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var COL={pink:'var(--pink)',lime:'var(--lime)',blue:'var(--blue)',orange:'var(--orange)',purple:'var(--purple)',green:'var(--green)',yellow:'var(--yellow)'},CK=Object.keys(COL);
-function su(u){return /^(https:\/\/|\/_blob\/|blob:)/.test(u||'')?u:''}
+function su(u){return /^(https:\/\/|\/media\/[a-z0-9-]+\.[a-z0-9]+$)/.test(u||'')?u:''}
 function cc(c){return COL[c]||COL.pink}
 function render(){var s=DATA.site;if(s.welcome==null)s.welcome='A safe and joyful place for your lovely children';
 document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=(e.dataset.pre||'')+(s[e.dataset.t]||'');if(e.dataset.t==='testNote')e.hidden=!s.testNote});
@@ -336,14 +338,16 @@ function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function media(o,k,lab,type){var w=mk('div','af');w.appendChild(mk('span','',lab));var pv=mk('div','pv'),st=mk('small'),f=mk('input');
 function show(){pv.textContent='';var u=su(o[k]);if(!u)return;var e=mk(type==='img'?'img':'video');e.src=u;if(type==='vid')e.controls=true;pv.appendChild(e)}
 f.type='file';f.accept=type==='img'?'image/*':'video/*';
-f.onchange=function(){if(!f.files[0])return;st.textContent=' Uploading…';(window.demoUse('assets')).then(function(a){if(!a)throw new Error('uploads need edit access');return a.upload(f.files[0])}).then(function(r){o[k]=r.url;st.textContent=' Uploaded';show()}).catch(function(e){st.textContent=' Upload failed: '+((e&&e.message)||e)})};
+f.onchange=function(){if(!f.files[0])return;st.textContent=' Uploading…';upFile(f.files[0]).then(function(r){o[k]=r.url;st.textContent=' Uploaded';show()}).catch(function(e){st.textContent=' Upload failed: '+((e&&e.message)||e)})};
 var rm=mk('button','lk','Remove');rm.type='button';rm.onclick=function(){o[k]='';show()};
 w.appendChild(f);w.appendChild(rm);w.appendChild(st);w.appendChild(pv);show();return w}
 function inp(o,k,lab,type){if(type==='img'||type==='vid')return media(o,k,lab,type);var w=mk('label','af'),i;w.appendChild(mk('span','',lab));
 if(type==='area'){i=mk('textarea');i.rows=3}else if(type==='col'){i=mk('select');CK.forEach(function(c){var op=mk('option','',c);op.value=c;i.appendChild(op)});if(!o[k])o[k]='pink'}else i=mk('input');
 i.value=o[k]||'';i.oninput=i.onchange=function(){o[k]=i.value};w.appendChild(i);return w}
-function pub(){return claude.use('artifact').then(function(a){if(!a)throw new Error('publishing needs edit access');var j=JSON.stringify(DATA).replace(/</g,'\\u003c');
-return a.publish(SRC.replace(/(<script type="application\/json" id="site-data">)[\s\S]*?(<\/script>)/,function(m,x,y){return x+j+y}))})}
+var TOK='';try{TOK=localStorage.getItem('tk-site-token')||''}catch(e){}
+function api(p,o){o=o||{};o.headers=Object.assign({},o.headers||{},TOK?{authorization:'Bearer '+TOK}:{});return fetch(p,o).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(r.status===401&&p!=='/api/site/login'){logout('Your session has ended. Please log in again.');throw new Error('Please log in again')}if(!r.ok)throw new Error(j.error||('Error '+r.status));return j})})}
+function upFile(f){if(f.size>30e6)return Promise.reject(new Error('File is larger than 30 MB'));return api('/api/site/upload',{method:'POST',headers:{'content-type':f.type||'application/octet-stream'},body:f})}
+function pub(){return api('/api/site',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(DATA)})}
 var WM={doodles:['Doodles: stars, books, balloons',['⭐','🎈','📚','🧸','🌈','✏️']],stars:['Stars and sparkles',['⭐','✨','🌟']],nature:['Nature: leaves and butterflies',['🌱','🍃','🦋','🌼']],logo:['School logo watermark'],none:['No watermark']};
 var WP=[[20,50],[120,30],[200,100],[60,150],[150,200],[215,250],[10,235]];
 function wmUrl(k){var e=WM[k]&&WM[k][1];if(!e)return 'none';var t=WP.map(function(p,i){return '<text x="'+p[0]+'" y="'+p[1]+'" font-size="36" transform="rotate('+(i*29-40)+' '+p[0]+' '+p[1]+')">'+e[i%e.length]+'</text>'}).join('');return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260"><g opacity=".15">'+t+'</g></svg>')+'")'}
@@ -353,7 +357,7 @@ function up(){wmApply(pi,s.value);wmApply($('#wm'),s.value);DATA.site.wm=s.value
 var NAV=[['dash','Dashboard','🏠'],['contact','Contact details','📞'],['home','Home page text','✨'],['programs','Programs','🧸'],['facilities','Facilities','🏫'],['schedule','Day boarding','🌞'],['gallery','Gallery','🖼️'],['testimonials','Parents','💬'],['franchise','Franchise','🌟'],['social','Social links','🔗'],['look','Appearance','🎨']];
 var GR={contact:['phone','email','enquiryEmail','whatsapp','address','area','hours'],home:['badge','welcome','tagline','heroLead','about','testNote'],social:['facebook','instagram','youtube']};
 var SF={};SITE.forEach(function(f){SF[f[0]]=f});
-var HINT={dash:'DEMO: a sample of the admin panel. Edit anything and watch the website update; nothing is saved or published.',contact:'Shown in the footer, the home page buttons and the contact section. Enquiries are sent to the enquiry email.',home:'The main words visitors read on the home page.',programs:'Playway to UKG and Day Boarding cards. Open an item to edit it.',facilities:'The facility cards. Open an item to edit it.',schedule:'The steps of a day boarding day.',gallery:'Colourful tiles. Upload a real photo to replace a tile.',testimonials:'Parent quotes with an optional photo and video.',franchise:'The benefits listed in the franchise section.',social:'Links appear in the footer once filled in. Use full https:// addresses.',look:'Choose the soft watermark shown behind the website. The preview is live.'};
+var HINT={dash:'Welcome back. Changes go live for all visitors only after you press Save & publish.',contact:'Shown in the footer, the home page buttons and the contact section. Enquiries are sent to the enquiry email.',home:'The main words visitors read on the home page.',programs:'Playway to UKG and Day Boarding cards. Open an item to edit it.',facilities:'The facility cards. Open an item to edit it.',schedule:'The steps of a day boarding day.',gallery:'Colourful tiles. Upload a real photo to replace a tile.',testimonials:'Parent quotes with an optional photo and video.',franchise:'The benefits listed in the franchise section.',social:'Links appear in the footer once filled in. Use full https:// addresses.',look:'Choose the soft watermark shown behind the website. The preview is live.'};
 function todo(){var s=DATA.site,t=DATA.testimonials;return [[/[1-9]/.test(s.phone||''),'Add the real phone number','contact'],[!!s.enquiryEmail,'Set the email that receives enquiries','contact'],[!!(s.whatsapp||'').replace(/\D/g,''),'Add a WhatsApp number (optional)','contact'],[DATA.gallery.some(function(x){return su(x.image)}),'Upload real photos to the gallery','gallery'],[!/sample/i.test(s.testNote||''),'Replace the sample parent feedback','testimonials'],[t.some(function(x){return su(x.photo)||su(x.video)}),'Add parent photos or videos','testimonials'],[['facebook','instagram','youtube'].some(function(k){return su(s[k])}),'Add social media links (optional)','social']]}
 function dash(m){var st=mk('div','stats');
 [['programs','🧸','Programs','pink'],['facilities','🏫','Facilities','lime'],['schedule','🌞','Day steps','orange'],['gallery','🖼️','Gallery tiles','blue'],['testimonials','💬','Parent stories','purple'],['franchise','🌟','Franchise benefits','yellow']].forEach(function(x){var c=mk('div','stat');c.style.setProperty('--c',cc(x[3]));c.tabIndex=0;c.appendChild(mk('i','',x[1]));c.appendChild(mk('b','',String(DATA[x[0]].length)));c.appendChild(mk('span','',x[2]));c.onclick=function(){cur=x[0];draw();A.scrollTop=0};c.onkeydown=function(e){if(e.key==='Enter')c.onclick()};st.appendChild(c)});m.appendChild(st);
@@ -371,21 +375,25 @@ var a=mk('button','btn','+ Add '+sc.n);a.type='button';a.onclick=function(){var 
 function draw(){var sy=A.scrollTop;A.textContent='';var side=mk('aside','as'),br=mk('div','ab2');br.appendChild(mk('b','','True Kids'));br.appendChild(mk('small','','Super admin panel'));side.appendChild(br);
 var lbl='';NAV.forEach(function(t){if(t[0]===cur)lbl=t[1];var x=mk('button',t[0]===cur?'on':'');x.type='button';x.appendChild(mk('span','',t[2]));x.appendChild(document.createTextNode(t[1]));x.onclick=function(){cur=t[0];draw();A.scrollTop=0};side.appendChild(x)});
 var m=mk('main','am'),bar=mk('div','abar');bar.appendChild(mk('h2','',lbl));var ms=mk('span','msg'),vw=mk('button','lk','View website'),sv=mk('button','btn','Save & publish');vw.type='button';sv.type='button';
-vw.onclick=function(){location.hash='';A.classList.remove('on');document.body.style.overflow=''};
+vw.onclick=function(){window.open('/','_blank','noopener')};var lo=mk('button','lk','Log out');lo.type='button';lo.onclick=function(){logout('')};
 sv.onclick=function(){ms.textContent='Publishing…';pub().then(function(){ms.textContent='Published'},function(e){ms.textContent='Could not publish: '+((e&&e.message)||(e&&e.code)||e)})};
-bar.appendChild(ms);bar.appendChild(vw);bar.appendChild(sv);m.appendChild(bar);m.appendChild(mk('p','hint',HINT[cur]||''));
+bar.appendChild(ms);bar.appendChild(vw);bar.appendChild(lo);bar.appendChild(sv);m.appendChild(bar);m.appendChild(mk('p','hint',HINT[cur]||''));
 if(cur==='dash')dash(m);else if(GR[cur]){var c=mk('div','ac row');GR[cur].forEach(function(k){c.appendChild(inp(DATA.site,k,SF[k][1],SF[k][2]))});m.appendChild(c)}else if(cur==='look'){var c2=mk('div','ac');c2.appendChild(wmPick());m.appendChild(c2)}else m.appendChild(list(cur));
 A.appendChild(side);A.appendChild(m);A.scrollTop=sy}
 function openAdm(){draw();A.classList.add('on');document.body.style.overflow='hidden'}
 function chk(){return (window.claude&&claude.use)?claude.use('user').then(function(u){return !!(u&&u.canEdit())}).catch(function(){return false}):Promise.resolve(false)}
 function dlg(){var d=mk('div','lgd');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');var c=mk('div','lgc');c.appendChild(mk('h3','','Admin login'));c.appendChild(mk('p','','The admin panel opens for the Claude account that owns this website. Sign in to Claude with that account, then open this page again.'));var a=mk('a','btn','Sign in to Claude');a.href='https://claude.ai/login';a.target='_blank';a.rel='noopener';var x=mk('button','lk','Close');x.type='button';x.onclick=function(){d.remove();location.hash=''};c.appendChild(a);c.appendChild(x);d.appendChild(c);document.body.appendChild(d);x.focus()}
-function route(){if(location.hash==='#admin'){chk().then(function(ok){ok?openAdm():dlg()})}else{A.classList.remove('on');document.body.style.overflow=''}}
+function route(){}
 window.addEventListener('hashchange',route);route();
 if(DATA.site.wm==null)DATA.site.wm='doodles';wmApply($('#wm'),DATA.site.wm);
-window.demoUse=function(n){return Promise.resolve(n==='assets'?{upload:function(f){return Promise.resolve({url:URL.createObjectURL(f)})}}:null)};
-pub=function(){return Promise.reject(new Error('Demo only, nothing is published'))};
-var db=document.createElement('button');db.className='admb';db.type='button';db.textContent='⚙ Open admin demo';db.onclick=openAdm;document.body.appendChild(db);
-openAdm();
+function useData(d){if(!d||!d.site)return;Object.keys(d).forEach(function(k){DATA[k]=d[k]});if(DATA.site.wm==null)DATA.site.wm='doodles';render();wmApply($('#wm'),DATA.site.wm)}
+if(false){}
+function loginBox(msg){var d=mk('div','lgd');d.id='lg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');var f=mk('form','lgc');f.innerHTML='<h3>Super admin login</h3><p>Log in to edit the True Kids website.</p><label for="lu">Username</label><input id="lu" autocomplete="username" required><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required><p id="le" role="alert" style="color:var(--pink);font-weight:700;min-height:1.2em;margin:0 0 10px"></p><button class="btn" type="submit">Log in</button>';d.appendChild(f);document.body.appendChild(d);f.querySelector('#le').textContent=msg||'';f.querySelector('#lu').focus();
+f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),le=f.querySelector('#le');b.disabled=true;le.textContent='';api('/api/site/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:f.querySelector('#lu').value,p:f.querySelector('#lp').value})}).then(function(j){TOK=j.token;try{localStorage.setItem('tk-site-token',TOK)}catch(x){}d.remove();start()}).catch(function(x){le.textContent=x.message;b.disabled=false})}}
+function logout(msg){TOK='';try{localStorage.removeItem('tk-site-token')}catch(e){}A.classList.remove('on');A.textContent='';if(!document.getElementById('lg'))loginBox(msg)}
+function start(){api('/api/site/me').then(function(){return api('/api/site')}).then(function(j){if(j.data&&j.data.site){Object.keys(j.data).forEach(function(k){DATA[k]=j.data[k]});if(DATA.site.wm==null)DATA.site.wm='doodles';render();wmApply($('#wm'),DATA.site.wm)}cur='dash';openAdm()}).catch(function(e){if(TOK)loginBox(e.message)})}
+if(TOK)start();else loginBox('');
+window.addEventListener('beforeunload',function(){});
 })();
 </script>
 </body>

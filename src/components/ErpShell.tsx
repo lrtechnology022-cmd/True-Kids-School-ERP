@@ -59,8 +59,7 @@ export default function ErpShell() {
             </label>
             <p className="err" id="err" role="alert"></p>
             <button className="btn" id="go">Log in</button>
-            <p style={{ margin: 0, color: "var(--mut)", fontSize: 14 }}>Try a demo account (password: demo):</p>
-            <div className="chips" id="chips"></div>
+            <p style={{ margin: 0, color: "var(--mut)", fontSize: 14 }}>Forgot your password? Please ask your school office to reset it.</p>
           </div>
         </div>
       </section>

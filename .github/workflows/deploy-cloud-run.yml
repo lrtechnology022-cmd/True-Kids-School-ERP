@@ -46,7 +46,10 @@ jobs:
             --cpu-throttling \
             --no-cpu-boost \
             --memory 512Mi \
+            --set-env-vars BLOB_BUCKET=lr-technology-sites-data,SITE_ADMIN_USER=superadmin,ERP_ADMIN_USER=admin \
+            --set-secrets SESSION_SECRET=true-kids-session-secret:latest,SITE_ADMIN_PASSWORD=true-kids-superadmin-password:latest,ERP_ADMIN_PASSWORD=true-kids-erp-admin-password:latest \
             --quiet
+        # Keep --max-instances 1: server.mjs keeps the ERP data in memory and saves one change at a time.
 
       - name: Show URL
         run: gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format "value(status.url)"
