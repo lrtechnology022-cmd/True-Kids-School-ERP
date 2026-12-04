@@ -652,6 +652,23 @@ V.store=()=>{const sup=U.role==='super';
 const vsel=(k,o,v)=>'<label style="margin:0">Class <select data-st="'+k+'">'+o.map(x=>'<option '+(x===v?'selected':'')+'>'+es(x)+'</option>').join('')+'</select></label>';
 X.ostf=d=>{ST.ost=d.k;render()};
 }
+/* Settings: separate staff logins and parent logins */
+{const RL={principal:'Principal',teacher:'Teacher',accountant:'Accountant',frontdesk:'Front desk',staff:'Other staff'};
+const dup=(o,id)=>DB.usr.some(x=>x.id!==id&&(x.username||'').toLowerCase()===(o.username||'').toLowerCase())?'This Login ID is already used. Please choose another.':'';const kidsP=u=>DB.stu.filter(x=>x.school===u.school&&x.phone&&(x.phone===u.phone||x.phone===u.username));
+CR.usrS=Object.assign({},CR.usr,{t:'Staff login',
+ cols:[['Login ID','username'],['Password','password'],['Name','name'],['Role',u=>es(RL[u.role]||u.role)]],
+ f:()=>CR.usr.f().filter(x=>x[0]!=='role').concat([['role','Role','select',Object.keys(RL),'r']]),d:{role:'teacher'},val:(o,id)=>dup(o,id)});
+CR.usrP=Object.assign({},CR.usr,{t:'Parent login',
+ cols:[['Login ID (mobile)','username'],['Password','password'],['Parent name','name'],['Children',u=>{const k=kidsP(u);return k.length?k.map(x=>es(x.name)+' <small>('+es(x.cls||'')+')</small>').join('<br>'):'<span style="color:var(--mut)">No child linked</span>'}]],
+ f:()=>[['username','Mobile number (Login ID)','text',0,'r'],['password','Password','text',0,'r'],['name','Parent name','text',0,'r']],
+ d:{role:'parent'},
+ val:(o,id)=>{const m=(o.username||'').replace(/[^0-9]/g,'');if(m.length<10||m.length>13)return 'Enter the parent mobile number (10 digits) as the Login ID';o.username=m;o.phone=m;o.role='parent';return dup(o,id)}});
+const set0=V.set;V.set=()=>{if(U.role!=='admin')return set0();
+ const T=['Staff logins','Parent logins','Role permissions','My account','Email log'],nm=T[ST.tab]||T[0];
+ if(nm==='Staff logins')return pg('Settings & Permissions','Logins, permissions and your account')+tabs(T)+card('','<p style="margin:0">Logins for your principal, teachers, accountant and front desk. What each role can open is set in Role permissions.</p>')+crud('usrS',{f:u=>!!RL[u.role]});
+ if(nm==='Parent logins')return pg('Settings & Permissions','Logins, permissions and your account')+tabs(T)+card('','<p style="margin:0">Parents log in with their mobile number. A parent sees every child whose admission form has the same mobile number.</p>')+crud('usrP',{f:u=>u.role==='parent'});
+ const hd=pg('Settings & Permissions','Logins, permissions and your account'),keep=ST.tab;ST.tab=keep-1;const old=hd+tabs(['Staff & parent logins','Role permissions','My account','Email log']),h=set0();ST.tab=keep;return (h.startsWith(old)?hd+tabs(T)+h.slice(old.length):h)};
+}
 function endSession(msg){TOK='';BASE=null;try{localStorage.removeItem('tk-erp-token')}catch(e){}if(U){U=null;closeM();$('#app').classList.add('hide');$('#login').classList.remove('hide');document.body.classList.remove('pr');$('#pw').value=''}if(msg)$('#err').textContent=msg}
 function enter(j){useDB(j.db);const u=DB.usr.find(x=>x.id===j.uid);if(!u){endSession('Your login is no longer active.');return}$('#err').textContent='';U=u;if(u.role!=='parent')migrate();ST.mod=u.role==='parent'?'home':'dash';ST.tab=0;ST.more=null;if(u.role==='parent')ST.ch=(kids()[0]||{}).id;$('#login').classList.add('hide');$('#app').classList.remove('hide');render()}
 function login(){const id=$('#u').value.trim(),p=$('#pw').value;if(!id||!p){$('#err').textContent='Please enter your login ID and password.';return}const g=$('#go');g.disabled=true;$('#err').textContent='';API('/login',{method:'POST',body:JSON.stringify({u:id,p})}).then(j=>{TOK=j.token;try{localStorage.setItem('tk-erp-token',TOK)}catch(e){}enter(j)}).catch(e=>{$('#err').textContent=e.message}).finally(()=>{g.disabled=false})}
