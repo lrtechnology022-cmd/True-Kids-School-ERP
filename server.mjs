@@ -176,9 +176,9 @@ async function media(req, res, p) {
 }
 
 /* ---------------- ERP data ---------------- */
-const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq", "fdue"];
+const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq", "fdue", "cat", "ord"];
 // Head Office money records: only the head office login may change them.
-const HQ_ONLY = new Set(["fdue", "pay", "fr", "app"]);
+const HQ_ONLY = new Set(["fdue", "pay", "fr", "app", "cat"]);
 function freshDB() {
   const db = { seq: 1000, att: {}, tio: {}, sig: {}, rp: { teacher: ["dash", "stu", "att", "acad", "exam", "nt"], principal: ["dash", "stu", "stf", "att", "acad", "exam", "rep", "nt"], frontdesk: ["dash", "stu", "att", "db"], staff: ["dash", "nt"] } };
   COLLS.forEach((k) => (db[k] = []));
@@ -198,7 +198,7 @@ const saveDB = () => store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "
 
 const kidsOf = (db, u) => db.stu.filter((s) => s.phone && (s.phone === u.phone || s.phone === u.username));
 const isMapKey = (k) => DB && DB[k] && typeof DB[k] === "object" && !Array.isArray(DB[k]);
-const PARENT_HIDE = new Set(["enq", "fdue", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
+const PARENT_HIDE = new Set(["enq", "fdue", "cat", "ord", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
 const PARENT_NEW = new Set(["msg", "lv", "auth", "pick", "app"]);
 
 // What one user is allowed to see.
@@ -270,6 +270,27 @@ function applyOps(u, ops) {
             for (const f of allowed) if (f in rec) next[f] = rec[f];
           } else if (!PARENT_NEW.has(coll) || !kidSchools.has(rec.school) || ("student" in rec && !kids.has(rec.student))) { rejected++; continue; }
         } else {
+          if (coll === "ord") {
+            // Schools may place a new order (priced from the Head Office catalogue) or cancel their own new order.
+            if (old) {
+              if (!mySchool(old) || old.status !== "Placed" || rec.status !== "Cancelled") { rejected++; continue; }
+              next = { ...old, status: "Cancelled", cancelledOn: String(rec.cancelledOn || "").slice(0, 10) };
+            } else {
+              if (rec.school !== u.school || rec.status !== "Placed" || !Array.isArray(rec.items)) { rejected++; continue; }
+              const items = [];
+              for (const it of rec.items.slice(0, 500)) {
+                const c = (db.cat || []).find((x) => x.id === (it && it.id) && x.status !== "Inactive");
+                const qty = Math.round(Number(it && it.qty));
+                if (!c || !(qty > 0) || qty > 10000) continue;
+                const price = Number(c.price) || 0;
+                items.push({ id: c.id, name: c.name, cat: c.cat, cls: c.cls || "All classes", size: c.size || "", unit: c.unit || "", qty, price, amt: qty * price });
+              }
+              if (!items.length) { rejected++; continue; }
+              next = { id: rec.id, school: u.school, no: String(rec.no || "").slice(0, 40), date: String(rec.date || "").slice(0, 10), items, total: items.reduce((a, i) => a + i.amt, 0), status: "Placed", by: String(rec.by || u.name || "").slice(0, 100), note: String(rec.note || "").slice(0, 500) };
+            }
+            if (old) db[coll][i] = next; else db[coll].push(next);
+            continue;
+          }
           if (HQ_ONLY.has(coll)) { rejected++; continue; }
           if (old && !mySchool(old)) { rejected++; continue; }
           if (!mySchool(rec)) { rejected++; continue; }
@@ -286,12 +307,12 @@ function applyOps(u, ops) {
       const i = db[coll].findIndex((x) => x.id === id);
       if (i < 0) continue;
       const old = db[coll][i];
-      if (!sup && (parent || HQ_ONLY.has(coll) || !mySchool(old) || (coll === "usr" && old.role === "super") || old.id === u.id)) { rejected++; continue; }
+      if (!sup && (parent || HQ_ONLY.has(coll) || coll === "ord" || !mySchool(old) || (coll === "usr" && old.role === "super") || old.id === u.id)) { rejected++; continue; }
       db[coll].splice(i, 1);
     }
   }
   for (const [m, changes] of Object.entries(ops.maps || {})) {
-    if (parent || (!sup && m === "rp")) { rejected++; continue; }
+    if (parent || (!sup && !["att", "tio", "sig"].includes(m))) { rejected++; continue; }
     if (!db[m] || typeof db[m] !== "object" || Array.isArray(db[m])) { if (!sup) { rejected++; continue; } db[m] = {}; }
     for (const [key, val] of Object.entries(changes)) {
       if (!sup) {
