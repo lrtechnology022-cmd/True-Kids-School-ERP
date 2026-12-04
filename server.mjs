@@ -176,7 +176,9 @@ async function media(req, res, p) {
 }
 
 /* ---------------- ERP data ---------------- */
-const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq"];
+const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq", "fdue"];
+// Head Office money records: only the head office login may change them.
+const HQ_ONLY = new Set(["fdue", "pay", "fr", "app"]);
 function freshDB() {
   const db = { seq: 1000, att: {}, tio: {}, sig: {}, rp: { teacher: ["dash", "stu", "att", "acad", "exam", "nt"], principal: ["dash", "stu", "stf", "att", "acad", "exam", "rep", "nt"], frontdesk: ["dash", "stu", "att", "db"], staff: ["dash", "nt"] } };
   COLLS.forEach((k) => (db[k] = []));
@@ -196,7 +198,7 @@ const saveDB = () => store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "
 
 const kidsOf = (db, u) => db.stu.filter((s) => s.phone && (s.phone === u.phone || s.phone === u.username));
 const isMapKey = (k) => DB && DB[k] && typeof DB[k] === "object" && !Array.isArray(DB[k]);
-const PARENT_HIDE = new Set(["enq", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
+const PARENT_HIDE = new Set(["enq", "fdue", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
 const PARENT_NEW = new Set(["msg", "lv", "auth", "pick", "app"]);
 
 // What one user is allowed to see.
@@ -268,6 +270,7 @@ function applyOps(u, ops) {
             for (const f of allowed) if (f in rec) next[f] = rec[f];
           } else if (!PARENT_NEW.has(coll) || !kidSchools.has(rec.school) || ("student" in rec && !kids.has(rec.student))) { rejected++; continue; }
         } else {
+          if (HQ_ONLY.has(coll)) { rejected++; continue; }
           if (old && !mySchool(old)) { rejected++; continue; }
           if (!mySchool(rec)) { rejected++; continue; }
           if (coll === "usr" && (rec.role === "super" || (old && old.role === "super"))) { rejected++; continue; }
@@ -283,7 +286,7 @@ function applyOps(u, ops) {
       const i = db[coll].findIndex((x) => x.id === id);
       if (i < 0) continue;
       const old = db[coll][i];
-      if (!sup && (parent || !mySchool(old) || (coll === "usr" && old.role === "super") || old.id === u.id)) { rejected++; continue; }
+      if (!sup && (parent || HQ_ONLY.has(coll) || !mySchool(old) || (coll === "usr" && old.role === "super") || old.id === u.id)) { rejected++; continue; }
       db[coll].splice(i, 1);
     }
   }
