@@ -421,3 +421,7 @@ body.cm .nav em{display:inline}
 .dg{gap:12px}
 }
 @media(max-width:480px){.kpis{grid-template-columns:1fr 1fr}.kpi{flex-direction:column;gap:8px}.kv{font-size:18px}}
+.kpi.kl2{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.kpi.kl2:hover{border-color:var(--g);box-shadow:var(--sh2);transform:translateY(-1px)}
+.vlink{background:none;border:0;color:var(--g);font-weight:700;font-size:13px;padding:2px 0;white-space:nowrap}
+.vlink:hover{text-decoration:underline}
