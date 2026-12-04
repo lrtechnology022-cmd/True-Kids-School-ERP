@@ -23,7 +23,7 @@ let BASE=null,TOK='',SQ=Promise.resolve(),PEND=0;try{TOK=localStorage.getItem('t
 const API=(p,o)=>fetch('/api/erp'+p,Object.assign({},o,{headers:Object.assign({'content-type':'application/json'},TOK?{authorization:'Bearer '+TOK}:{})})).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401&&p!=='/login'){endSession('Your session has ended. Please log in again.');throw new Error('Please log in again')}if(!r.ok)throw new Error(j.error||('Error '+r.status));return j});
 const diff=()=>{const B=JSON.parse(BASE),o={up:{},del:{},maps:{},seq:DB.seq};let any=0;for(const k of Object.keys(DB)){const a=DB[k],b=B[k];if(Array.isArray(a)){const bm=new Map((b||[]).map(r=>[r.id,JSON.stringify(r)])),seen=new Set();for(const r of a){if(!r||r.id==null)continue;seen.add(r.id);if(bm.get(r.id)!==JSON.stringify(r)){(o.up[k]=o.up[k]||[]).push(r);any=1}}for(const id of bm.keys())if(!seen.has(id)){(o.del[k]=o.del[k]||[]).push(id);any=1}}else if(a&&typeof a==='object'){const bb=b||{};for(const s of Object.keys(a))if(JSON.stringify(a[s])!==JSON.stringify(bb[s])){(o.maps[k]=o.maps[k]||{})[s]=a[s];any=1}for(const s of Object.keys(bb))if(!(s in a)){(o.maps[k]=o.maps[k]||{})[s]=null;any=1}}}return any?o:null};
 const save=()=>{if(!BASE||!U)return;const ops=diff();if(!ops)return;BASE=JSON.stringify(DB);PEND++;SQ=SQ.then(()=>API('/db',{method:'POST',body:JSON.stringify(ops)})).then(j=>{if(j.rejected)toast('Some changes were not saved because your login cannot make them')}).catch(e=>{toast('Could not save: '+e.message)}).finally(()=>{PEND--})};
-const blankDB=()=>{const d={seq:1000,att:{},tio:{},rp:{},sig:{}};['sch','fr','stu','stf','cls','inv','rcp','gr','hw','tt','nt','msg','lv','slv','led','hol','gal','usr','dbl','auth','pick','veh','res','app','doc','asm','disc','pay','fh','onl','pyr','mail','sub','apt','tc'].forEach(k=>d[k]=[]);return d};
+const blankDB=()=>{const d={seq:1000,att:{},tio:{},rp:{},sig:{}};['sch','fr','stu','stf','cls','inv','rcp','gr','hw','tt','nt','msg','lv','slv','led','hol','gal','usr','dbl','auth','pick','veh','res','app','doc','asm','disc','pay','fh','onl','pyr','mail','sub','apt','tc','enq'].forEach(k=>d[k]=[]);return d};
 const useDB=d=>{const b=blankDB();Object.keys(b).forEach(k=>{if(d[k]==null)d[k]=b[k]});d.usr=d.usr.filter(Boolean);DB=d;BASE=JSON.stringify(DB)};
 const load=()=>{DB=blankDB()};
 const ROLEMAP={Principal:'principal',Teacher:'teacher','Front desk':'frontdesk'};
@@ -523,6 +523,32 @@ sendMail(r.code,r.email,'School set up – True Kids '+r.branch,`Dear ${r.owner}
 if(!CR.sch.cols.some(c=>c[0]==='Type'))CR.sch.cols.splice(2,0,['Type',r=>es(frT(DB.fr.find(x=>x.code===r.code)))]);const add0=X.add,edit0=X.edit;X.add=d=>{if(d.c==='fr')FTY='Franchise';add0(d)};X.addown=()=>{FTY='Own school';form('fr')};X.edit=d=>{if(d.c==='fr')FTY=frT(DB.fr.find(x=>x.id===d.id));edit0(d)};
 const ren0=X.frren;X.frren=d=>{if(isOwn(DB.fr.find(x=>x.id===d.id))){toast('Own schools have no franchise agreement to renew');return}ren0(d)};
 V.fr=()=>{FTY='Franchise';const ad='<button class="btn y" data-x="addown">+ Add own school</button>';let h=pg('Schools & Franchises','Run your own schools and every franchise from one place')+tabs(['All schools','Franchise applications','Franchise payments','Documents','Performance'])+[crud('fr',{extra:ad}).replace('Search franchises','Search schools and franchises'),crud('app'),crud('pay'),crud('doc'),perf()][ST.tab];if(ST.tab===3)h+=card('Franchise agreements',tbl(['School','Owner','Agreement date','Expiry','Agreement'],FRS().map(f=>[es(f.code+' '+f.branch),es(f.owner),es(f.start),es(f.expiry),bt('agview',f.id,'View','y')+' '+bt('agdl',f.id,'Download PDF')])));return h}}
+/* Website enquiries: admission and franchise forms on the home page land here (school WEB = not assigned yet) */
+LB.enq='Website Enquiries';IC.enq='📩';
+RM.super=RM.super.filter(m=>m!=='enq');RM.super.splice(1,0,'enq');RM.admin=RM.admin.filter(m=>m!=='enq');RM.admin.splice(1,0,'enq');
+{const ENQS={Admission:['New','Contacted','Visit scheduled','Visited','Admitted','Not interested'],Franchise:['New','Contacted','Meeting scheduled','Application received','Approved','Not interested']};
+let ENT='Admission';
+const enqNew=()=>(DB.enq||[]).filter(x=>x.status==='New'&&(U.role==='super'||x.school===U.school));
+const tel=p=>'<a href="tel:'+es(String(p||'').replace(/[^0-9+]/g,''))+'">'+es(p)+'</a>';
+const wa=p=>{const d=String(p||'').replace(/[^0-9]/g,'');return d?' <a class="btn y" style="padding:3px 10px;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/'+(d.length===10?'91'+d:d)+'">WhatsApp</a>':''};
+CR.enq={coll:'enq',t:'Enquiry',nm:r=>r.name,
+ cols:[['Received',r=>es(r.date||'')+(r.time?' <small>'+es(r.time)+'</small>':'')],['Name','name'],['Phone',r=>tel(r.phone)],['Program / city',r=>es(r.detail||'—')],['Message',r=>es(r.msg||'')],['School',r=>r.school==='WEB'?'<span style="color:var(--mut)">Not assigned</span>':es((DB.sch.find(x=>x.code===r.school)||{}).name||r.school)],['Status',r=>tg(r.status)],['Follow-up',r=>es(r.notes||'')+(r.next?'<br><small>Next: '+es(r.next)+'</small>':'')]],
+ f:()=>[['status','Status','select',ENQS[ENT]||ENQS.Admission],...(U.role==='super'&&ENT==='Admission'?[['school','Assign to school','select',()=>[['WEB','Not assigned (Head Office)'],...DB.sch.map(x=>[x.code,x.code+' '+x.name])]]]:[]),['notes','Follow-up notes','area'],['next','Next follow-up date','date']],
+ can:()=>({add:0,edit:1,del:U.role==='super'?1:0}),
+ acts:[r=>wa(r.phone)]};
+const ed0=X.edit;X.edit=d=>{if(d.c==='enq')ENT=(DB.enq.find(x=>x.id===d.id)||{}).type||'Admission';ed0(d)};
+Object.defineProperty(LB,'enq',{get:()=>{const n=U&&DB&&DB.enq?enqNew().length:0;return 'Website Enquiries'+(n?' ('+n+' new)':'')},configurable:true});
+V.enq=()=>{const sup=U.role==='super',T=sup?['Admission enquiries','Franchise enquiries']:['Admission enquiries'],tp=sup&&ST.tab===1?'Franchise':'Admission',st=ST.enqst||'Open';ENT=tp;
+ const rows=(DB.enq||[]).filter(x=>x.type===tp&&(sup||x.school===U.school));
+ const cnt=k=>rows.filter(x=>k==='Open'?!['Admitted','Approved','Not interested'].includes(x.status):k==='All'?1:x.status===k).length;
+ const filt=x=>x.type===tp&&(st==='All'||(st==='Open'?!['Admitted','Approved','Not interested'].includes(x.status):x.status===st));
+ const opts=['Open','All',...ENQS[tp]];
+ return pg('Website Enquiries','Forms sent from the website. Call the person, then update the status and notes.')+(T.length>1?tabs(T):'')+
+ '<div class="chips noprint">'+opts.map(o=>'<button class="chip '+(o===st?'on':'')+'" data-x="enqf" data-k="'+es(o)+'">'+es(o)+' ('+cnt(o)+')</button>').join('')+'</div>'+
+ (rows.length?crud('enq',{f:filt}).replace('Search enquirys','Search enquiries'):card('','<p style="margin:0;color:var(--mut)">No '+tp.toLowerCase()+' enquiries yet. They appear here as soon as someone sends the form on the website.</p>'))};
+X.enqf=d=>{ST.enqst=d.k;render()};
+const tab0=X.tab;X.tab=d=>{if(ST.mod==='enq')ST.enqst='Open';tab0(d)};
+}
 function endSession(msg){TOK='';BASE=null;try{localStorage.removeItem('tk-erp-token')}catch(e){}if(U){U=null;closeM();$('#app').classList.add('hide');$('#login').classList.remove('hide');document.body.classList.remove('pr');$('#pw').value=''}if(msg)$('#err').textContent=msg}
 function enter(j){useDB(j.db);const u=DB.usr.find(x=>x.id===j.uid);if(!u){endSession('Your login is no longer active.');return}$('#err').textContent='';U=u;if(u.role!=='parent')migrate();ST.mod=u.role==='parent'?'home':'dash';ST.tab=0;ST.more=null;if(u.role==='parent')ST.ch=(kids()[0]||{}).id;$('#login').classList.add('hide');$('#app').classList.remove('hide');render()}
 function login(){const id=$('#u').value.trim(),p=$('#pw').value;if(!id||!p){$('#err').textContent='Please enter your login ID and password.';return}const g=$('#go');g.disabled=true;$('#err').textContent='';API('/login',{method:'POST',body:JSON.stringify({u:id,p})}).then(j=>{TOK=j.token;try{localStorage.setItem('tk-erp-token',TOK)}catch(e){}enter(j)}).catch(e=>{$('#err').textContent=e.message}).finally(()=>{g.disabled=false})}

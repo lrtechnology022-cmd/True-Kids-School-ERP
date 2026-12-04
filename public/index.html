@@ -268,12 +268,12 @@ details.ac{padding:0}details.ac .row{border:0;margin:0;border-top:2px solid var(
 <div class="map">📍 Add your Google Map here<br>Hanspal, Bhubaneswar</div></div>
 <form id="f">
 <label for="n">Parent name</label><input id="n" required>
-<label for="p">Phone number</label><input id="p" type="tel" required>
+<label for="p">Phone number</label><input id="p" type="tel" inputmode="numeric" placeholder="10-digit mobile number" required>
 <label for="c">Child's age and program</label>
 <select id="c"><option>Playway</option><option>Nursery</option><option>LKG</option><option>UKG</option><option>Day Boarding</option></select>
 <label for="m">Message</label><textarea id="m" rows="3"></textarea>
 <button class="btn" type="submit">Send enquiry</button>
-<div id="ok" role="status">Thank you! Your email app has opened. Press send to share your enquiry.</div>
+<div id="ok" role="status"></div>
 </form></div></section>
 <section class="fr-sec" id="franchise"><div class="wrap">
 <div><span class="tag">Become our franchise</span><h2>Start A Preschool Franchise with True Kids</h2>
@@ -282,10 +282,10 @@ details.ac{padding:0}details.ac .row{border:0;margin:0;border-top:2px solid var(
 <a class="fr-big" href="#ff">Start A Preschool Franchise</a></div>
 <form id="ff"><h3>Franchise enquiry</h3>
 <label for="fn">Your name</label><input id="fn" required>
-<label for="fp">Phone number</label><input id="fp" type="tel" required>
+<label for="fp">Phone number</label><input id="fp" type="tel" inputmode="numeric" placeholder="10-digit mobile number" required>
 <label for="fc">City and available space</label><input id="fc">
 <button class="btn" type="submit">Request franchise details</button>
-<div id="ok2" role="status">Thank you! Your email app has opened. Press send to share your enquiry.</div></form>
+<div id="ok2" role="status"></div></form>
 </div></section>
 </main>
 
@@ -323,7 +323,10 @@ b.onclick=function(){var o=n.classList.toggle('open');b.setAttribute('aria-expan
 n.onclick=function(e){if(e.target.tagName==='A'){n.classList.remove('open');b.setAttribute('aria-expanded',false)}};
 function lead(f,t){var p=[];f.querySelectorAll('input,select,textarea').forEach(function(i){var l=f.querySelector('label[for="'+i.id+'"]');p.push((l?l.textContent:i.id)+': '+i.value)});return t+'\n'+p.join('\n')}
 [['f','ok','Admission enquiry'],['ff','ok2','Franchise enquiry']].forEach(function(x){var f=document.getElementById(x[0]),ok=document.getElementById(x[1]);
-f.onsubmit=function(e){e.preventDefault();var s=DATA.site;location.href='mailto:'+(s.enquiryEmail||s.email)+'?subject='+encodeURIComponent(x[2])+'&body='+encodeURIComponent(lead(f,x[2]));ok.style.display='block'};
+var hp=document.createElement('input');hp.name='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');hp.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(hp);
+f.onsubmit=function(e){e.preventDefault();var fr=x[0]==='ff',v=function(id){var el=document.getElementById(id);return el?el.value.trim():''},sb=f.querySelector('button[type=submit]'),body=fr?{kind:'franchise',name:v('fn'),phone:v('fp'),detail:v('fc'),msg:''}:{kind:'admission',name:v('n'),phone:v('p'),detail:v('c'),msg:v('m')};body.hp=hp.value;
+ok.style.display='block';ok.style.background='var(--soft)';ok.style.color='var(--text)';ok.textContent='Sending…';sb.disabled=true;
+fetch('/api/enquiry',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not send. Please call us.');return j})}).then(function(){ok.style.background='';ok.style.color='';ok.textContent=fr?'Thank you! We have received your franchise enquiry. Our team will call you soon.':'Thank you! We have received your enquiry. The school will call you soon to arrange a visit.';f.reset()}).catch(function(er){ok.style.background='var(--pink)';ok.style.color='#fff';ok.textContent=er.message}).then(function(){sb.disabled=false})};
 var wa=(DATA.site.whatsapp||'').replace(/\D/g,'');if(wa){var w=document.createElement('button');w.type='button';w.className='btn alt';w.style.marginLeft='10px';w.textContent='Send on WhatsApp';w.onclick=function(){if(f.reportValidity())window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(lead(f,x[2])),'_blank','noopener')};f.querySelector('button[type=submit]').after(w)}});
 /* ---------- super admin ---------- */
 var ICON=['icon','Icon (emoji)'],TTL=['title','Name'],DSC=['desc','Description','area'],CLR=['color','Colour','col'];
@@ -331,7 +334,7 @@ var SCH={programs:{n:'program',f:[ICON,TTL,DSC,CLR]},facilities:{n:'facility',f:
 gallery:{n:'gallery tile',f:[ICON,['title','Label'],CLR,['image','Photo (optional)','img']]},
 testimonials:{n:'parent',f:[['title','Parent name'],['desc','What they said','area'],['photo','Parent photo','img'],['video','Parent video','vid']]},
 franchise:{n:'benefit',f:[['title','Benefit']]}};
-var SITE=[['badge','Admissions banner text'],['welcome','Home page highlight line'],['tagline','Tagline'],['heroLead','Home page intro','area'],['about','About text','area'],['phone','Phone number'],['email','Email shown on site'],['enquiryEmail','Email that receives enquiries'],['whatsapp','WhatsApp number with country code, digits only'],['address','Full address','area'],['area','Short location (top bar)'],['hours','School hours'],['testNote','Note under parent section (blank hides it)'],['facebook','Facebook link (https://)'],['instagram','Instagram link (https://)'],['youtube','YouTube link (https://)']];
+var SITE=[['badge','Admissions banner text'],['welcome','Home page highlight line'],['tagline','Tagline'],['heroLead','Home page intro','area'],['about','About text','area'],['phone','Phone number'],['email','Email shown on site'],['enquiryEmail','Second email shown for enquiries (optional)'],['whatsapp','WhatsApp number with country code, digits only'],['address','Full address','area'],['area','Short location (top bar)'],['hours','School hours'],['testNote','Note under parent section (blank hides it)'],['facebook','Facebook link (https://)'],['instagram','Instagram link (https://)'],['youtube','YouTube link (https://)']];
 var TABS=[['site','Site details'],['programs','Programs'],['facilities','Facilities'],['schedule','Day boarding'],['gallery','Gallery'],['testimonials','Parents'],['franchise','Franchise']],cur='dash',A=$('#adm');
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function media(o,k,lab,type){var w=mk('div','af');w.appendChild(mk('span','',lab));var pv=mk('div','pv'),st=mk('small'),f=mk('input');
@@ -354,7 +357,7 @@ function up(){wmApply(pi,s.value);wmApply($('#wm'),s.value);DATA.site.wm=s.value
 var NAV=[['dash','Dashboard','🏠'],['contact','Contact details','📞'],['home','Home page text','✨'],['programs','Programs','🧸'],['facilities','Facilities','🏫'],['schedule','Day boarding','🌞'],['gallery','Gallery','🖼️'],['testimonials','Parents','💬'],['franchise','Franchise','🌟'],['social','Social links','🔗'],['look','Appearance','🎨']];
 var GR={contact:['phone','email','enquiryEmail','whatsapp','address','area','hours'],home:['badge','welcome','tagline','heroLead','about','testNote'],social:['facebook','instagram','youtube']};
 var SF={};SITE.forEach(function(f){SF[f[0]]=f});
-var HINT={dash:'Welcome back. Changes go live for all visitors only after you press Save & publish.',contact:'Shown in the footer, the home page buttons and the contact section. Enquiries are sent to the enquiry email.',home:'The main words visitors read on the home page.',programs:'Playway to UKG and Day Boarding cards. Open an item to edit it.',facilities:'The facility cards. Open an item to edit it.',schedule:'The steps of a day boarding day.',gallery:'Colourful tiles. Upload a real photo to replace a tile.',testimonials:'Parent quotes with an optional photo and video.',franchise:'The benefits listed in the franchise section.',social:'Links appear in the footer once filled in. Use full https:// addresses.',look:'Choose the soft watermark shown behind the website. The preview is live.'};
+var HINT={dash:'Welcome back. Changes go live for all visitors only after you press Save & publish.',contact:'Shown in the footer, the home page buttons and the contact section. Admission and franchise forms on the website appear in the ERP under Website Enquiries.',home:'The main words visitors read on the home page.',programs:'Playway to UKG and Day Boarding cards. Open an item to edit it.',facilities:'The facility cards. Open an item to edit it.',schedule:'The steps of a day boarding day.',gallery:'Colourful tiles. Upload a real photo to replace a tile.',testimonials:'Parent quotes with an optional photo and video.',franchise:'The benefits listed in the franchise section.',social:'Links appear in the footer once filled in. Use full https:// addresses.',look:'Choose the soft watermark shown behind the website. The preview is live.'};
 function todo(){var s=DATA.site,t=DATA.testimonials;return [[/[1-9]/.test(s.phone||''),'Add the real phone number','contact'],[!!s.enquiryEmail,'Set the email that receives enquiries','contact'],[!!(s.whatsapp||'').replace(/\D/g,''),'Add a WhatsApp number (optional)','contact'],[DATA.gallery.some(function(x){return su(x.image)}),'Upload real photos to the gallery','gallery'],[!/sample/i.test(s.testNote||''),'Replace the sample parent feedback','testimonials'],[t.some(function(x){return su(x.photo)||su(x.video)}),'Add parent photos or videos','testimonials'],[['facebook','instagram','youtube'].some(function(k){return su(s[k])}),'Add social media links (optional)','social']]}
 function dash(m){var st=mk('div','stats');
 [['programs','🧸','Programs','pink'],['facilities','🏫','Facilities','lime'],['schedule','🌞','Day steps','orange'],['gallery','🖼️','Gallery tiles','blue'],['testimonials','💬','Parent stories','purple'],['franchise','🌟','Franchise benefits','yellow']].forEach(function(x){var c=mk('div','stat');c.style.setProperty('--c',cc(x[3]));c.tabIndex=0;c.appendChild(mk('i','',x[1]));c.appendChild(mk('b','',String(DATA[x[0]].length)));c.appendChild(mk('span','',x[2]));c.onclick=function(){cur=x[0];draw();A.scrollTop=0};c.onkeydown=function(e){if(e.key==='Enter')c.onclick()};st.appendChild(c)});m.appendChild(st);

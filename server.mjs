@@ -176,7 +176,7 @@ async function media(req, res, p) {
 }
 
 /* ---------------- ERP data ---------------- */
-const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc"];
+const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq"];
 function freshDB() {
   const db = { seq: 1000, att: {}, tio: {}, sig: {}, rp: { teacher: ["dash", "stu", "att", "acad", "exam", "nt"], principal: ["dash", "stu", "stf", "att", "acad", "exam", "rep", "nt"], frontdesk: ["dash", "stu", "att", "db"], staff: ["dash", "nt"] } };
   COLLS.forEach((k) => (db[k] = []));
@@ -196,7 +196,7 @@ const saveDB = () => store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "
 
 const kidsOf = (db, u) => db.stu.filter((s) => s.phone && (s.phone === u.phone || s.phone === u.username));
 const isMapKey = (k) => DB && DB[k] && typeof DB[k] === "object" && !Array.isArray(DB[k]);
-const PARENT_HIDE = new Set(["led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
+const PARENT_HIDE = new Set(["enq", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
 const PARENT_NEW = new Set(["msg", "lv", "auth", "pick", "app"]);
 
 // What one user is allowed to see.
@@ -334,6 +334,29 @@ async function erpApi(req, res, p) {
   return json(res, 404, { error: "Not found" });
 }
 
+/* ---------------- website enquiry forms ---------------- */
+// Public: the home page admission and franchise forms. Each one becomes an ERP enquiry (collection enq)
+// with status New, visible to Head Office under Website Enquiries.
+const ENQ_HITS = new Map();
+async function enquiry(req, res) {
+  const ip = ipOf(req), h = ENQ_HITS.get(ip);
+  if (h && h.n >= 6 && Date.now() - h.t < 10 * 60e3) return json(res, 429, { error: "You have sent several enquiries already. Please wait a few minutes or call us." });
+  const b = (await readJSON(req, 10e3)) || {};
+  const clean = (v, n) => Array.from(String(v == null ? "" : v), (c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").trim().slice(0, n);
+  const kind = b.kind === "franchise" ? "Franchise" : "Admission";
+  const name = clean(b.name, 80), phone = clean(b.phone, 20), detail = clean(b.detail, 120), msg = clean(b.msg, 1000);
+  if (b.hp) return json(res, 200, { ok: true }); // hidden field filled in: a bot
+  if (name.length < 2) return json(res, 400, { error: "Please enter your name." });
+  const digits = phone.replace(/[^0-9]/g, "");
+  if (digits.length < 10 || digits.length > 13) return json(res, 400, { error: "Please enter a valid 10-digit mobile number." });
+  if (!h || Date.now() - h.t > 10 * 60e3) ENQ_HITS.set(ip, { n: 1, t: Date.now() }); else h.n++;
+  const ist = new Date(Date.now() + 5.5 * 3600e3).toISOString();
+  const rec = { id: "w" + Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), school: "WEB", type: kind, name, phone, detail, msg, date: ist.slice(0, 10), time: ist.slice(11, 16), status: "New", notes: "", next: "" };
+  await getDB();
+  await serial(async () => { (DB.enq = DB.enq || []).unshift(rec); await saveDB(); });
+  return json(res, 200, { ok: true });
+}
+
 /* ---------------- static files ---------------- */
 async function fileAt(p) {
   let rel;
@@ -366,6 +389,7 @@ http.createServer(async (req, res) => {
   try {
     if (p.startsWith("/api/site")) return await siteApi(req, res, p);
     if (p.startsWith("/api/erp/")) return await erpApi(req, res, p);
+    if (p === "/api/enquiry" && req.method === "POST") return await enquiry(req, res);
     if (p.startsWith("/media/")) return await media(req, res, p);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
     return await serveStatic(req, res, p);
