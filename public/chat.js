@@ -30,7 +30,7 @@
 .tkfl svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tkcb-btn{background:linear-gradient(135deg,#E82D71,#F47B13 50%,#08633D);position:relative}
 .tkcb-dot{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#F8B900;border:2px solid #fff}
-.tkcb-tip{position:absolute;right:68px;top:50%;transform:translateY(-50%);background:#fff;color:#1d2b24;font-weight:700;font-size:13.5px;line-height:1.3;font-family:inherit;padding:9px 13px;border-radius:14px 14px 4px 14px;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);animation:tkcbIn .35s ease}
+.tkcb-tip{position:absolute;right:68px;top:50%;transform:translateY(-50%);background:#fff;color:#1d2b24;font-weight:700;font-size:13.5px;line-height:1.3;font-family:inherit;padding:9px 13px;border-radius:14px 14px 4px 14px;white-space:normal;width:215px;font-weight:600;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.25);animation:tkcbIn .35s ease}
 .tkcb-tip[hidden]{display:none}
 #tkcb{position:fixed;right:84px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100vw - 100px);height:min(590px,calc(100dvh - 40px));display:flex;flex-direction:column;background:#fff;color:#1d2b24;border:2px solid #f1e6c8;border-radius:24px;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);z-index:60;overflow:hidden;animation:tkcbIn .25s ease;font-size:14.5px;font-family:inherit;text-align:left}
 #tkcb[hidden]{display:none}
@@ -66,7 +66,7 @@
  #tkcb{right:8px;left:8px;width:auto;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:20px}
  body.tkcb-open .tkfl,body.tkcb-open .float{display:none}
  .tkfl{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
- .tkcb-tip{font-size:12.5px}
+ .tkcb-tip{font-size:12.5px;width:190px}
 }
 @media (prefers-reduced-motion:reduce){#tkcb,.tkcb-m,.tkcb-tip{animation:none}.tkcb-typing i{animation:none}}
 @media print{#tkcb,.tkfl{display:none!important}}`;
@@ -77,11 +77,13 @@
   /* ---------- Floating buttons: chat, and WhatsApp when a number is set in /superadmin ---------- */
   const fl = document.createElement("div");
   fl.className = "tkfl";
-  fl.innerHTML = `<button type="button" class="tkcb-btn" aria-label="Chat with the True Kids assistant" aria-expanded="false" aria-controls="tkcb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 15.5h5M2 12v3M22 12v3"/><circle cx="12" cy="3.5" r=".8"/></svg><span class="tkcb-dot" aria-hidden="true"></span><span class="tkcb-tip" hidden>👋 Hi! Ask me about admission</span></button>
-<a class="tkwa" hidden target="_blank" rel="noopener" aria-label="WhatsApp True Kids"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></a>`;
+  fl.innerHTML = `<button type="button" class="tkcb-btn" aria-label="Chat with the True Kids assistant" aria-expanded="false" aria-controls="tkcb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 15.5h5M2 12v3M22 12v3"/><circle cx="12" cy="3.5" r=".8"/></svg><span class="tkcb-dot" aria-hidden="true"></span><span class="tkcb-tip" hidden><b>👋 Hi! I am the True Kids Assistant.</b><br>Can I help you with admission? Tap to chat.</span></button>
+<a class="tkwa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp True Kids"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></a>`;
   document.body.appendChild(fl);
   const btn = fl.querySelector(".tkcb-btn"), tip = btn.querySelector(".tkcb-tip"), dot = btn.querySelector(".tkcb-dot"), waBtn = fl.querySelector(".tkwa");
-  function refreshWa() { const l = waLink(); waBtn.hidden = !l; if (l) waBtn.href = l; }
+  // Always shown. Until a WhatsApp number is saved in the home page editor, it opens the chat's "Talk to us" options instead.
+  function refreshWa() { const l = waLink(); waBtn.href = l || "#"; if (l) waBtn.target = "_blank"; else waBtn.removeAttribute("target"); }
+  waBtn.addEventListener("click", (e) => { if (waLink()) return; e.preventDefault(); if (box.hidden) open(); talk(); });
   refreshWa();
 
   /* ---------- Panel ---------- */
@@ -90,7 +92,7 @@
   box.hidden = true;
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "True Kids chat assistant");
-  box.innerHTML = `<div class="tkcb-hd"><span class="tkcb-av" aria-hidden="true"><img src="/logo.png" alt=""></span><div><b>True Kids Helper</b><small>Online · replies instantly</small></div><button type="button" class="tkcb-x" aria-label="Close chat">×</button></div>
+  box.innerHTML = `<div class="tkcb-hd"><span class="tkcb-av" aria-hidden="true"><img src="/logo.png" alt=""></span><div><b>True Kids Assistant</b><small>Online · replies instantly</small></div><button type="button" class="tkcb-x" aria-label="Close chat">×</button></div>
 <div class="tkcb-log" aria-live="polite"></div>
 <form class="tkcb-f" autocomplete="off"><input type="text" maxlength="500" placeholder="Type your question…" aria-label="Your message"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button></form>
 <div class="tkcb-ft">Automatic assistant · for a person, choose “Talk to us”</div>`;
@@ -125,7 +127,7 @@
   const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => saveChat(false), 30000); };
 
   let started = false;
-  const open = () => {
+  const open = (auto) => {
     box.hidden = false;
     document.body.classList.add("tkcb-open");
     btn.setAttribute("aria-expanded", "true");
@@ -133,7 +135,7 @@
     dot.remove();
     sessionStorage.setItem("tkcb-seen", "1");
     if (!started) { started = true; welcome(); }
-    setTimeout(() => inp.focus({ preventScroll: true }), 50);
+    if (auto !== true) setTimeout(() => inp.focus({ preventScroll: true }), 50);
   };
   const close = () => {
     box.hidden = true;
@@ -143,13 +145,18 @@
     saveChat(false);
   };
   btn.onclick = (e) => { e.preventDefault(); box.hidden ? open() : close(); };
+  // Greet every new visitor once per visit: open the chat on bigger screens; on phones (where it fills the screen) show a greeting card instead.
   box.querySelector(".tkcb-x").onclick = close;
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   box.addEventListener("click", (e) => { const a = e.target.closest("a[href^='#']"); if (a && matchMedia("(max-width:560px)").matches) close(); });
 
-  if (!sessionStorage.getItem("tkcb-seen")) {
-    setTimeout(() => { if (box.hidden) tip.hidden = false; }, 5000);
-    setTimeout(() => { tip.hidden = true; }, 16000);
+  if (!sessionStorage.getItem("tkcb-seen") && !sessionStorage.getItem("tkcb-greeted")) {
+    setTimeout(() => {
+      if (!box.hidden || sessionStorage.getItem("tkcb-seen")) return;
+      sessionStorage.setItem("tkcb-greeted", "1");
+      if (matchMedia("(min-width:561px)").matches) open(true);
+      else { tip.hidden = false; setTimeout(() => { tip.hidden = true; }, 20000); }
+    }, 4000);
   } else dot.remove();
 
   /* ---------- Messages ---------- */
@@ -209,7 +216,7 @@
   function welcome() {
     const h = new Date().getHours();
     const g = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    say(`${g}! 👋 Welcome to <b>True Kids Preschool &amp; Day Boarding</b>${site().area ? ", " + esc(site().area.split(",")[0]) : ""}.${admOpen() ? `<br>🎓 <b>Admissions are open for ${esc(admYear())}.</b>` : ""}`);
+    say(`${g}! 👋 I am the <b>True Kids Assistant</b>. Welcome to <b>True Kids Preschool &amp; Day Boarding</b>${site().area ? ", " + esc(site().area.split(",")[0]) : ""}.${admOpen() ? `<br>🎓 <b>Admissions are open for ${esc(admYear())}.</b>` : ""}`);
     menu("How can I help you today?");
   }
   function menu(text) {
