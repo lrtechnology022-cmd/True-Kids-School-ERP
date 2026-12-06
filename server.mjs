@@ -176,7 +176,7 @@ async function media(req, res, p) {
 }
 
 /* ---------------- ERP data ---------------- */
-const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq", "fdue", "cat", "ord"];
+const COLLS = ["sch", "fr", "stu", "stf", "cls", "inv", "rcp", "gr", "hw", "tt", "nt", "msg", "lv", "slv", "led", "hol", "gal", "usr", "dbl", "auth", "pick", "veh", "res", "app", "doc", "asm", "disc", "pay", "fh", "onl", "pyr", "mail", "sub", "apt", "tc", "enq", "fdue", "cat", "ord", "chat"];
 // Head Office money records: only the head office login may change them.
 const HQ_ONLY = new Set(["fdue", "pay", "fr", "app", "cat"]);
 function freshDB() {
@@ -206,7 +206,7 @@ const saveDB = () => store.set("erp-db.json", Buffer.from(JSON.stringify(DB)), "
 
 const kidsOf = (db, u) => db.stu.filter((s) => s.phone && (s.phone === u.phone || s.phone === u.username));
 const isMapKey = (k) => DB && DB[k] && typeof DB[k] === "object" && !Array.isArray(DB[k]);
-const PARENT_HIDE = new Set(["enq", "fdue", "cat", "ord", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
+const PARENT_HIDE = new Set(["chat", "enq", "fdue", "cat", "ord", "led", "pay", "fr", "doc", "app", "onl", "mail", "sub", "pyr", "slv", "apt", "tc", "disc", "fh", "dbl"]);
 const PARENT_NEW = new Set(["msg", "lv", "auth", "pick", "app"]);
 
 // What one user is allowed to see.
@@ -394,6 +394,35 @@ async function verify(req, res) {
   return json(res, 200, { ok: true, kind: "Franchise certificate", rows: [["Certificate no.", "TK/FR/" + x.code + "/" + String(x.start || "").slice(0, 4)], ["Franchise owner", x.owner || "—"], ["School", "True Kids – " + (x.branch || "")], ["School ID", x.code], ["Valid from", x.start || "—"], ["Valid until", x.expiry || "—"]], status: valid ? "Genuine and valid" : "Genuine, but no longer valid (" + (x.status !== "Active" ? "franchise inactive" : "expired") + ")", valid });
 }
 
+/* Public: the chat assistant on the home page saves each conversation here (collection chat, school WEB = Head Office only).
+   One record per visitor session, replaced as the conversation grows; the newest CHAT_MAX are kept. */
+const SID_RE = /^[a-z0-9]{8,24}$/, CHAT_MAX = 200, CHAT_HITS = new Map();
+async function chatLog(req, res) {
+  const ip = ipOf(req), h = CHAT_HITS.get(ip);
+  if (h && h.n >= 40 && Date.now() - h.t < 10 * 60e3) return json(res, 429, { error: "Too many requests." });
+  const b = (await readJSON(req, 60e3)) || {};
+  const sid = String(b.sid || "");
+  if (!SID_RE.test(sid) || !Array.isArray(b.msgs)) return json(res, 400, { error: "Invalid chat." });
+  const clean = (v, n) => Array.from(String(v == null ? "" : v), (c) => (c.charCodeAt(0) < 32 ? " " : c)).join("").trim().slice(0, n);
+  const msgs = b.msgs.slice(-80).filter((m) => Array.isArray(m) && (m[0] === "u" || m[0] === "b")).map((m) => [m[0], clean(m[1], 600), clean(m[2], 5)]).filter((m) => m[1]);
+  const asked = msgs.filter((m) => m[0] === "u").length;
+  if (!asked) return json(res, 200, { ok: true });
+  if (!h || Date.now() - h.t > 10 * 60e3) CHAT_HITS.set(ip, { n: 1, t: Date.now() }); else h.n++;
+  const ist = new Date(Date.now() + 5.5 * 3600e3).toISOString(), now = ist.slice(0, 10) + " " + ist.slice(11, 16);
+  await getDB();
+  await serial(async () => {
+    const L = (DB.chat = DB.chat || []);
+    let c = L.find((x) => x.sid === sid);
+    if (!c) { c = { id: "c" + sid, school: "WEB", sid, date: ist.slice(0, 10), time: ist.slice(11, 16), lead: "", name: "", phone: "", type: "" }; L.unshift(c); }
+    Object.assign(c, { last: now, n: asked, msgs, first: (msgs.find((m) => m[0] === "u") || [])[1] || "" });
+    if (!c.lead) { const e = (DB.enq || []).find((x) => x.sid === sid); if (e) Object.assign(c, { lead: e.id, name: e.name, phone: e.phone, type: e.type }); }
+    L.sort((a, z) => String(z.last || "").localeCompare(String(a.last || "")));
+    if (L.length > CHAT_MAX) L.length = CHAT_MAX;
+    await saveDB();
+  });
+  return json(res, 200, { ok: true });
+}
+
 async function enquiry(req, res) {
   const ip = ipOf(req), h = ENQ_HITS.get(ip);
   if (h && h.n >= 6 && Date.now() - h.t < 10 * 60e3) return json(res, 429, { error: "You have sent several enquiries already. Please wait a few minutes or call us." });
@@ -407,9 +436,15 @@ async function enquiry(req, res) {
   if (!h || Date.now() - h.t > 10 * 60e3) ENQ_HITS.set(ip, { n: 1, t: Date.now() }); else h.n++;
   const ist = new Date(Date.now() + 5.5 * 3600e3).toISOString();
   const rec = { id: "w" + Date.now().toString(36) + crypto.randomBytes(2).toString("hex"), school: "WEB", type: kind, name, phone, detail, msg, date: ist.slice(0, 10), time: ist.slice(11, 16), status: "New", notes: "", next: "" };
+  if (b.src === "chat") { rec.src = "Chat"; if (SID_RE.test(String(b.sid || ""))) rec.sid = b.sid; }
   await getDB();
-  await serial(async () => { (DB.enq = DB.enq || []).unshift(rec); await saveDB(); });
-  return json(res, 200, { ok: true });
+  await serial(async () => {
+    (DB.enq = DB.enq || []).unshift(rec);
+    const c = rec.sid && (DB.chat || []).find((x) => x.sid === rec.sid);
+    if (c) Object.assign(c, { lead: rec.id, name, phone, type: kind });
+    await saveDB();
+  });
+  return json(res, 200, { ok: true, id: rec.id });
 }
 
 /* ---------------- static files ---------------- */
@@ -445,6 +480,7 @@ http.createServer(async (req, res) => {
     if (p.startsWith("/api/site")) return await siteApi(req, res, p);
     if (p.startsWith("/api/erp/")) return await erpApi(req, res, p);
     if (p === "/api/enquiry" && req.method === "POST") return await enquiry(req, res);
+    if (p === "/api/chat" && req.method === "POST") return await chatLog(req, res);
     if (p === "/api/verify" && req.method === "GET") return await verify(req, res);
     if (p.startsWith("/media/")) return await media(req, res, p);
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");

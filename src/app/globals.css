@@ -591,3 +591,6 @@ body.pr .ptop>span:last-child{display:flex;gap:6px;flex:none}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lrb{background-image:linear-gradient(90deg,#7aa7ff,#c9a6ff,#3fe08f)}:root:not([data-theme="light"]) .lrw{color:#3fe08f!important}}
 :root[data-theme="dark"] .lrb{background-image:linear-gradient(90deg,#7aa7ff,#c9a6ff,#3fe08f)}:root[data-theme="dark"] .lrw{color:#3fe08f!important}
 @media print{.lrc{display:none!important}}
+/* Dark mode: green tags and phone links were too dark to read on the dark cards */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag:not(.w):not(.r){color:#7ee2a8}:root:not([data-theme="light"]) #app a[href^="tel:"],:root:not([data-theme="light"]) #modal a[href^="tel:"]{color:#8fd0ff}}
+:root[data-theme="dark"] .tag:not(.w):not(.r){color:#7ee2a8}:root[data-theme="dark"] #app a[href^="tel:"],:root[data-theme="dark"] #modal a[href^="tel:"]{color:#8fd0ff}

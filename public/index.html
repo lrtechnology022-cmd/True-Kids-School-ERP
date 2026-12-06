@@ -412,5 +412,6 @@ function useData(d){if(!d||!d.site)return;Object.keys(d).forEach(function(k){DAT
 if(!window.TK_ADMIN)fetch('/api/site').then(function(r){return r.json()}).then(function(j){useData(j.data)}).catch(function(){});
 })();
 </script>
+<script src="/chat.js" defer></script>
 </body>
 </html>
