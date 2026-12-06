@@ -580,3 +580,14 @@ body.pr .ptop{background:#fff;border-radius:20px;padding:8px 10px 8px 8px;box-sh
 .plogo img{height:54px;width:auto;max-width:190px;object-fit:contain;display:block}
 body.pr .ptop>span:last-child{display:flex;gap:6px;flex:none}
 @media(max-width:400px){.plogo img{height:44px;max-width:150px}body.pr .ptop .chip{padding:6px 10px}}
+
+/* L R TECHNOLOGY credit */
+.lrc{margin:0;padding:14px 12px 18px;text-align:center;font-size:13px;color:var(--mut)}
+.lrb{font-weight:800;letter-spacing:.04em;text-decoration:none;background:linear-gradient(90deg,#2f5fc4,#7c3aed,#03a84e);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
+.lrw{font-weight:700;text-decoration:none;color:#0f8a45!important}
+.lrb:hover,.lrw:hover{filter:brightness(1.2)}
+.lrd .lrb{background-image:linear-gradient(90deg,#7aa7ff,#c9a6ff,#3fe08f)}
+.lrd .lrw{color:#3fe08f!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lrb{background-image:linear-gradient(90deg,#7aa7ff,#c9a6ff,#3fe08f)}:root:not([data-theme="light"]) .lrw{color:#3fe08f!important}}
+:root[data-theme="dark"] .lrb{background-image:linear-gradient(90deg,#7aa7ff,#c9a6ff,#3fe08f)}:root[data-theme="dark"] .lrw{color:#3fe08f!important}
+@media print{.lrc{display:none!important}}

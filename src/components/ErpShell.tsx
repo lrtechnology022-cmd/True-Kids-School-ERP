@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
+import LrCredit from "./LrCredit";
 
 const ROLES = [
   { k: "parent", icon: "👨‍👩‍👧", t: "Parent", lab: "Registered mobile number", ph: "e.g. 98610 12345", tip: "Use the mobile number you gave at admission. The school office shares your password." },
@@ -128,6 +129,8 @@ export default function ErpShell() {
         </aside>
         <main id="main"></main>
       </div>
+
+      <footer className="noprint"><LrCredit /></footer>
 
       <div id="modal" className="hide"></div>
       <div id="toast" className="toast hide" role="status"></div>
